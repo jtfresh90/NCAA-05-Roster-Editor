@@ -51,6 +51,12 @@ def main(argv=None):
     p = sub.add_parser('archive-get', help='copy chosen archive entries (decompressed) into a zip')
     p.add_argument('iso'); p.add_argument('archive'); p.add_argument('entries', nargs='+', type=int)
     p.add_argument('-o', '--out', default='ncaa05_entries.zip')
+    p = sub.add_parser('uniforms', help='port NCAA NEXT helmets, numbers, facemasks and pride stickers into PLADATA.DAT')
+    p.add_argument('iso', help='NCAA 05 GameCube disc image')
+    p.add_argument('next', help='NEXT textures folder (PCSX2 .../SLUS-21214/replacements or the NEXT repo/installer folder)')
+    p.add_argument('-o', '--out', required=True, help='new PLADATA.DAT')
+    p.add_argument('--next-league', help='NEXT LEAGUE.DAT (from import-next/next-league) so renamed schools match')
+    p.add_argument('--teams', help='comma-separated TGIDs to limit the port')
     p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
     p.add_argument('iso'); p.add_argument('out')
     p.add_argument('--file', action='append', default=[], metavar='DISCNAME=PATH', help='e.g. TEMPLATE.DAT=my/TEMPLATE.DAT')
@@ -126,6 +132,13 @@ def main(argv=None):
         archive_get(a.iso, a.archive, a.entries, a.out)
         import os
         print('Wrote %s (%.1f MB).' % (a.out, os.path.getsize(a.out) / 1048576))
+    elif a.cmd == 'uniforms':
+        from .uniform_port import run_uniform_port
+        rep = run_uniform_port(a.iso, a.next, a.out, a.next_league,
+                               {int(x) for x in a.teams.split(',')} if a.teams else None)
+        print('%d team(s), %d uniform(s), %d texture(s) replaced -> %s' % (rep['teams'], rep['bundles'], rep['textures'], a.out))
+        if rep['skipped']:
+            print('No NEXT art found for TGID(s): ' + ', '.join(map(str, rep['skipped'])))
     elif a.cmd == 'build':
         d = Disc(a.iso)
         rep = {}

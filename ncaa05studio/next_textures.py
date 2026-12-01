@@ -100,6 +100,12 @@ class NextTextureCatalog:
                     with open(full, encoding='utf-8', errors='replace') as fh:
                         cat.add_csv(rel, fh.read())
         cat._index_local()
+        pngs = []
+        for base, _, files in os.walk(os.path.join(cat.root, 'uniforms')):
+            for f in files:
+                if f.lower().endswith('.png'):
+                    pngs.append(os.path.relpath(os.path.join(base, f), cat.root).replace('\\', '/'))
+        infer_missing(cat, pngs)
         return cat
 
     def _index_local(self):

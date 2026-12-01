@@ -358,6 +358,7 @@ class Studio(QMainWindow):
         w = QWidget(); v = QVBoxLayout(w)
         v.addLayout(self._buttons(('Open NCAA 05 disc image...', self.open_disc), ('Add replacement file...', self.add_file),
                                   ('Remove selected', self.remove_file)))
+        v.addLayout(self._buttons(('Port NEXT uniforms (helmets, numbers, facemasks)...', self.port_uniforms)))
         self.disc_label = QLabel('No disc image open.'); v.addWidget(self.disc_label)
         v.addWidget(QLabel('Files that will be replaced on the disc:'))
         self.build_list = QListWidget(); v.addWidget(self.build_list)
@@ -417,6 +418,31 @@ class Studio(QMainWindow):
             except Exception as e:  # noqa: BLE001
                 return self.error('Add file', '%s\nName the file exactly like the disc file it replaces.' % e)
             self.extra_files[name] = p; self.update_build_list()
+
+    def port_uniforms(self):
+        if not self.require_disc():
+            return
+        src = QFileDialog.getExistingDirectory(self, 'NCAA NEXT textures folder (PCSX2 textures/SLUS-21214, or the NEXT download)')
+        if not src:
+            return
+        out, _ = QFileDialog.getSaveFileName(self, 'Save the new PLADATA.DAT', 'PLADATA.DAT', 'PLADATA.DAT (*.DAT)')
+        if not out:
+            return
+        disc, league = self.disc, self.league
+        from ..uniform_port import port_from_disc
+
+        def job(note):
+            return port_from_disc(disc, src, out, league, None, log=note)
+
+        def done(rep):
+            name = disc.find('PLADATA.DAT').path
+            self.extra_files[name] = out; self.update_build_list()
+            msg = '%d team(s), %d uniform(s), %d texture(s) replaced. PLADATA.DAT is staged for the build.' % (
+                rep['teams'], rep['bundles'], rep['textures'])
+            if rep['skipped']:
+                msg += '\nNo NEXT art matched TGID(s): ' + ', '.join(map(str, rep['skipped']))
+            self.build_log.appendPlainText(msg)
+        self.run_job('Porting uniforms', job, done)
 
     def remove_file(self):
         item = self.build_list.currentItem()

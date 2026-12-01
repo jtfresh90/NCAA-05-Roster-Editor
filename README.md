@@ -21,6 +21,14 @@ python NCAA05-Mod-Studio.py --help     # the command line
   at most 70 per team and 8,190 in all), keeping NEXT's depth-chart players first.
 - **Teams & conferences**: edit school, mascot, abbreviation, conference, division and prestige in `LEAGUE.DAT`,
   rename conferences, or import NEXT's names and conference alignment for NCAA 05's Division I-A teams.
+- **NEXT uniforms (helmets, numbers, facemasks, pride stickers)**: *Port NEXT uniforms...* in Disc & Build (or
+  `uniforms ISO NEXT_TEXTURES_FOLDER -o PLADATA.DAT`) re-encodes NEXT's helmet, 0-9 number, facemask and pride-sticker
+  art into each team's NCAA 05 uniform bundles in `PLADATA.DAT` and stages the file for the build. Home art goes to the
+  dark-jersey sets, away art to the white ones. Point it at the NEXT textures folder (PCSX2 `textures/SLUS-21214`, as
+  installed by the NEXT texture downloader, or the NEXT 27 repository download). Jerseys and pants come next (NCAA 06
+  lays them out differently, so they are transferred through the 3D models). The uniform-to-team table is in
+  `ncaa05studio/uniforms.py`; teams NCAA 05 gave no uniforms of their own (most Southland/OVC schools, Elon, Montana
+  State, Towson, FAU, FIU) keep the shared art.
 - **Disc & Build**: write a new disc image (changed files written in place or appended; the original is never
   touched) or a Dolphin extracted-disc folder (open `sys/main.dol` in Dolphin). Add any other replacement file too.
 

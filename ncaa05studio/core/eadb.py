@@ -84,7 +84,7 @@ class Field:
     def write(self, rec, value):
         if self.type == 0:
             s = self.offset // 8; size = self.bits // 8
-            raw = value.encode('latin-1')[:size - 1] if isinstance(value, str) else bytes(value)[:size]
+            raw = value.encode('latin-1')[:size] if isinstance(value, str) else bytes(value)[:size]   # may fill the field
             rec[s:s + size] = raw + b'\0' * (size - len(raw))
             return
         if self.type == 1:

@@ -1,2 +1,4 @@
 PyQt5>=5.15
 pytest>=7
+numpy
+Pillow

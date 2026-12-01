@@ -33,6 +33,7 @@ def main(argv=None):
     p.add_argument('source'); p.add_argument('--league')
     p = sub.add_parser('import-next', help='import NCAA NEXT rosters (NEXT TEMPLATE.DAT) into a roster')
     p.add_argument('source'); p.add_argument('next_template'); p.add_argument('-o', '--out', required=True)
+    p.add_argument('--keep-weights', action='store_true', help='keep NEXT weights even when implausible')
     p = sub.add_parser('league-export', help='LEAGUE.DAT -> text'); p.add_argument('league'); p.add_argument('-o', '--out')
     p.add_argument('--all', action='store_true', help='include historic/fantasy/generic teams')
     p = sub.add_parser('league-apply', help='apply league text and write a new LEAGUE.DAT')
@@ -69,7 +70,7 @@ def main(argv=None):
         print('\n'.join(issues) if issues else 'No problems found.')
     elif a.cmd == 'import-next':
         src = open_roster(a.source); r = Roster(src.db)
-        rep = import_next(r, NextData(open(a.next_template, 'rb').read()))
+        rep = import_next(r, NextData(open(a.next_template, 'rb').read()), fix_weights=not a.keep_weights)
         for tg, name, before, after, note in rep:
             print('%-20s %3d -> %3d  %s' % (name, before, after, note))
         write_file(a.out, src.to_bytes())

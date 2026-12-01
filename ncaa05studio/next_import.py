@@ -19,7 +19,14 @@ from .roster import TEAM_SIZE, OFFENSE
 
 RATINGS = {'PTHA', 'PSTA', 'PKAC', 'PACC', 'PSPD', 'PCTH', 'PAGI', 'PINJ', 'PTAK', 'PPBK', 'PRBK', 'PBTK',
            'PTHP', 'PJMP', 'PCAR', 'PKPR', 'PSTR', 'POVR', 'PAWR'}
-KEEP = {'PRST', 'RCHD'}  # NCAA 05-only meaning or width; kept from a same-position NCAA 05 player
+KEEP = {'PRST', 'RCHD'}
+# (median height in, median weight lb, lb per inch) by position, measured on NEXT 26's rosters. Used only to
+# replace a weight that is implausible for the position (NEXT 27 v17.0 ships ~2,000 of those).
+BODY = {0: (74, 209, 4.2), 1: (71, 204, 5.0), 2: (72, 227, 5.9), 3: (73, 190, 4.1), 4: (76, 240, 3.9),
+        5: (78, 308, 3.0), 6: (76, 310, 3.2), 7: (75, 302, 2.3), 8: (76, 310, 3.5), 9: (78, 310, 3.7),
+        10: (76, 260, 2.0), 11: (75, 250, 2.0), 12: (75, 296, 2.2), 13: (74, 225, 5.4), 14: (74, 230, 2.1),
+        15: (74, 225, 2.5), 16: (72, 185, 2.1), 17: (72, 195, 2.3), 18: (72, 199, 2.9), 19: (72, 190, 3.8),
+        20: (74, 206, 4.1)}  # NCAA 05-only meaning or width; kept from a same-position NCAA 05 player
 
 
 class NextData:
@@ -76,8 +83,19 @@ def _to05(v6, scale):
     return scale.stored(40 + v6)
 
 
-def import_next(roster, next_data, teams=None, log=None):
-    """Replace every matching team in `roster` with its NEXT roster. Returns a list of report rows."""
+def plausible_weight(pos, height, weight):
+    from .roster import WEIGHT_RANGE
+    lo, hi = WEIGHT_RANGE.get(pos, (160, 415))
+    if lo <= weight <= hi:
+        return weight, False
+    mh, mw, slope = BODY.get(pos, (74, 220, 3.0))
+    est = int(round(mw + (height - mh) * slope))
+    return max(lo, min(hi, est)), True
+
+
+def import_next(roster, next_data, teams=None, log=None, fix_weights=True):
+    """Replace every matching team in `roster` with its NEXT roster. Returns a list of report rows.
+    fix_weights: replace weights that are implausible for the position with a height-based estimate."""
     scale = roster.scale if isinstance(roster.scale, RatingScale) else RatingScale()
     f = roster.play.by_name
     report = []
@@ -99,7 +117,7 @@ def import_next(roster, next_data, teams=None, log=None):
         for r in old:
             by_pos[roster.get(r, 'PPOS')].append(r)
         fallback = old[0] if old else bytes(roster.play.record_len)
-        out = []; remap = {}
+        out = []; remap = {}; fixed = 0
         for k, p in enumerate(src):
             tpl = (by_pos.get(p['PPOS']) or [fallback])[0]
             rec = bytearray(tpl)
@@ -110,6 +128,10 @@ def import_next(roster, next_data, teams=None, log=None):
                 if code in RATINGS:
                     v = _to05(v, scale)
                 fld.write(rec, max(0, min(v, fld.max)) if fld.type == 3 else v)
+            if fix_weights:
+                w, changed = plausible_weight(p['PPOS'], p['PHGT'], p['PWGT'] + 160)
+                if changed:
+                    f['PWGT'].write(rec, w - 160); fixed += 1
             new_pg = tg * TEAM_SIZE + k
             if new_pg == 0:
                 new_pg = tg * TEAM_SIZE + len(src)
@@ -140,7 +162,8 @@ def import_next(roster, next_data, teams=None, log=None):
                     continue
                 roster.tdyn.set(i, code, max(0, min(nt[code], fld.max)))
         report.append((tg, roster.team_name(tg), len(old), len(out),
-                       'imported' + ('; %d cut to fit %d' % (cut, limit) if cut else '')))
+                       'imported' + ('; %d cut to fit %d' % (cut, limit) if cut else '')
+                       + ('; %d weights repaired' % fixed if fixed else '')))
         if log:
             log('%s: %d players' % (roster.team_name(tg), len(out)))
     # depth charts: NEXT's own for imported teams, untouched for the rest

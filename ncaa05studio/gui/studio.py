@@ -248,9 +248,11 @@ class Studio(QMainWindow):
         def done(rep):
             self.refresh_roster()
             cut = [r for r in rep if 'cut' in r[4]]
-            self.info('NCAA NEXT import', '%d teams imported.%s\nReview the text, then Save As.' % (
+            fixed = sum(int(part.split()[0]) for r in rep for part in r[4].split('; ') if 'weights repaired' in part)
+            self.info('NCAA NEXT import', '%d teams imported.%s%s\nReview the text (Check lists anything odd), then Save As.' % (
                 sum(1 for r in rep if r[4].startswith('imported')),
-                ('\n%d teams were trimmed to fit NCAA 05 (70-man ID limit / 8,190-player table).' % len(cut)) if cut else ''))
+                ('\n%d teams were trimmed to fit NCAA 05 (70-man ID limit / 8,190-player table).' % len(cut)) if cut else '',
+                ('\n%d weights that did not fit the position were replaced with a height-based estimate.' % fixed) if fixed else ''))
         self.run_job('Importing NEXT rosters', job, done)
 
     def auto_depth(self):

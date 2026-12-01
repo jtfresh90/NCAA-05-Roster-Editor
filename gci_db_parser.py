@@ -348,6 +348,8 @@ class GCIDatabase:
         gci_list = bytearray(self.gci_data)
         gci_list[self.db_offset:self.db_offset + len(self.db_data)] = \
             bytes(self.db_data)
+        from ncaa05studio.core.eadb import fix_checksums_in
+        fix_checksums_in(gci_list, self.db_offset)   # the game checks the CRCs
         Path(output_path).write_bytes(bytes(gci_list))
         print(f"Saved modified GCI to {output_path}")
 

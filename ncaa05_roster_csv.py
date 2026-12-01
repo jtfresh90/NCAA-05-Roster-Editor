@@ -371,9 +371,11 @@ class IsoRoster:
             print(f"Backed up original TEMPLATE.DAT to {bak.name}")
         print(f"Copying ISO to {out_path} ...")
         shutil.copy2(self.path, out_path)
+        from ncaa05studio.core.eadb import fix_checksums_in
+        db = fix_checksums_in(bytearray(self.db), 0)   # the game checks the CRCs
         with open(out_path, 'r+b') as f:
             f.seek(self.template_off + TEMPLATE_DB_OFFSET)
-            f.write(bytes(self.db))
+            f.write(bytes(db))
         print(f"Wrote modified ISO to {out_path}")
 
     def verify(self):

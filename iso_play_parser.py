@@ -200,6 +200,9 @@ class IsoPlayTable:
     
     def save(self, output_path):
         """Save modified LEAGUE.DAT."""
+        raise RuntimeError(
+            "LEAGUE.DAT entries are RLE-compressed (codec 1), so editing their raw bytes corrupts them. "
+            "Use NCAA 05 Mod Studio (python -m ncaa05studio), which decompresses, edits and re-packs them.")
         Path(output_path).write_bytes(bytes(self.data))
         print(f"Saved to {output_path}")
 

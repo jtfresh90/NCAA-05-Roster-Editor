@@ -1,3 +1,54 @@
+# NCAA 05 Mod Studio
+
+**New:** a roster, league and disc editor for NCAA Football 2005 (GameCube, GCUE69), modeled on BAD-AL's
+NFL2K5Tool and the 2K Football Mod Tools. Bring your own disc image; the Studio ships no game data.
+
+```bash
+pip install PyQt5
+python NCAA05-Mod-Studio.py            # the window  (Windows: NCAA05-Mod-Studio.bat or the .exe from Releases)
+python NCAA05-Mod-Studio.py --help     # the command line
+```
+
+## What it does
+- **Rosters**: open a roster save (`.gci`/`.gcs`) or the disc's default roster (`TEMPLATE.DAT`) and edit the whole
+  league as text, NFL2K5Tool-style: a `Key=` line picks the columns, each `Team = X` block lists that team's
+  players, and **line order sets the depth chart** (top line starts). Delete a line to drop a player, add one with
+  `PGID` 0 to sign one (up to 70 a team). Double-click a line for a form. Also `LookupAndModify`,
+  `AutoUpdateDepthChart` and `AutoUpdateSpecialTeams` commands, and a Check button.
+- **NCAA NEXT import**: bring the NEXT 26 or NEXT 27 rosters (the `TEMPLATE.DAT` inside the NEXT ISO installer's
+  `mod/DATA`) into an NCAA 05 save or disc: names, ratings (converted to NCAA 05's 32-step scale), appearance, depth
+  charts, team ratings and captains. NEXT 27's 85-man rosters are trimmed to fit NCAA 05 (68 a team: the game keeps
+  at most 70 per team and 8,190 in all), keeping NEXT's depth-chart players first.
+- **Teams & conferences**: edit school, mascot, abbreviation, conference, division and prestige in `LEAGUE.DAT`,
+  rename conferences, or import NEXT's names and conference alignment for NCAA 05's Division I-A teams.
+- **Disc & Build**: write a new disc image (changed files written in place or appended; the original is never
+  touched) or a Dolphin extracted-disc folder (open `sys/main.dol` in Dolphin). Add any other replacement file too.
+
+## Formats (all verified byte-for-byte on retail files)
+- **EA DB** (`ncaa05studio/core/eadb.py`): big-endian on GameCube; self-describing tables; every save and disc DB
+  carries a CRC chain (header, table directory, each table header, each table's data) - CRC-32 poly 0x04C11DB7,
+  MSB-first, init 0xFFFFFFFF, no final XOR. The game checks these, so **any tool that edits bytes must recompute
+  them** (the legacy tools in this repo now do).
+- **TERF archives** (`core/terf.py`): DIR1/COMP/DATA, alignment in the header (4 in LEAGUE.DAT, 0x40 in
+  TEMPLATE.DAT). Codec 1 is a byte RLE with escape `0x21` (`21 vv cc` = cc copies of vv); LEAGUE.DAT's databases are
+  stored this way, which is why raw-byte parsing of LEAGUE.DAT shows "separators".
+- **Roster saves** (`core/savefile.py`): DB at GCI+0x880; tables DCHT (depth chart), PLAY (86 fields, 52-byte
+  records, bit-packed MSB-first), TDYN (team ratings and captains). Player team = PGID // 70. Ratings are 5-bit
+  indexes into the PRLU table (40,44,48,...,84,85,...,99).
+- **Disc images** (`core/gcm.py`): boot/bi2/apploader/DOL/FST; reads NKit images too (build from a full ISO when
+  you can).
+
+## Known limits
+- New FBS programs from NEXT (Liberty, James Madison, ...) can't be added from a roster: NCAA 05's roster has
+  exactly 119 Division I-A team slots. Their names can be shown on NCAA 05's I-AA slots via the league text.
+- Moving teams between conferences changes their conference id; dynasty schedules come from per-conference
+  templates in TEMPLATE.DAT, so test dynasty mode after a realignment.
+- Ratings edited by hand do not recompute OVR; set OVR yourself.
+
+Tests (synthetic data only): `python -m pytest tests`
+
+---
+
 # NCAA Football 2005 Editor (GameCube) — Fixed Build
 
 Editing tools for EA Sports NCAA Football 2005 (GameCube, Game ID GCUE69) — rosters, textures, and 3D models.

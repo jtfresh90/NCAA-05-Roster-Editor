@@ -345,6 +345,9 @@ class GCIPlayTable:
         # Reconstruct GCI with modified DB
         gci_list = bytearray(self.gci_data)
         gci_list[self.db_offset:self.db_offset + len(self.db_data)] = self.db_data
+        # The game checks the database CRCs; recompute them or the save loads as corrupt.
+        from ncaa05studio.core.eadb import fix_checksums_in
+        fix_checksums_in(gci_list, self.db_offset)
         Path(output_path).write_bytes(bytes(gci_list))
         print(f"Saved modified GCI to {output_path}")
     

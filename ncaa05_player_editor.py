@@ -981,6 +981,8 @@ class PlayerEditor(QMainWindow):
         merged_db[start:end] = self.table.db_data[start:end]
         gci = bytearray(self.db.gci_data)
         gci[self.db.db_offset:self.db.db_offset + len(merged_db)] = merged_db
+        from ncaa05studio.core.eadb import fix_checksums_in
+        fix_checksums_in(gci, self.db.db_offset)   # the game checks the CRCs
         Path(out).write_bytes(bytes(gci))
         print(f"Saved modified GCI to {out}")
 

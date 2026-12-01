@@ -290,3 +290,13 @@ def find_databases(data, endian=None, min_tables=1, max_tables=255):
                 except Exception:
                     pass
                 break
+
+
+def fix_checksums_in(buf, offset=0):
+    """Recompute every CRC of the big-endian DB that starts at buf[offset] (buf: bytearray, edited in place).
+    For tools that patch record bytes directly; returns buf."""
+    size = struct.unpack_from('>I', buf, offset + 8)[0]
+    region = bytearray(buf[offset:offset + size])
+    Database(bytes(region))._fix_crcs(region)
+    buf[offset:offset + size] = region
+    return buf

@@ -94,13 +94,25 @@ class Roster:
         g = self.dcht.by_name
         return [(g['PGID'].read(r), g['PPOS'].read(r), g['ddep'].read(r)) for r in self.dcht.records]
 
-    def ordered_team(self, tgid):
-        """Team players in listing order: by position, then depth-chart order, then overall."""
-        recs = self.team_records(tgid)
+    def groups(self):
+        """{tgid: [records]} in one pass."""
+        out = defaultdict(list)
+        pf = self.f['PGID']
+        for r in self.play.records:
+            out[pf.read(r) // TEAM_SIZE].append(r)
+        return out
+
+    def depth_map(self):
         depth = {}
         for pg, pos, d in self.depth_entries():
-            if pg // TEAM_SIZE == tgid and pos < 21:
+            if pos < 21:
                 depth.setdefault((pg, pos), d)
+        return depth
+
+    def ordered_team(self, tgid, recs=None, depth=None):
+        """Team players in listing order: by position, then depth-chart order, then overall."""
+        recs = self.team_records(tgid) if recs is None else recs
+        depth = self.depth_map() if depth is None else depth
         def key(r):
             pos = self.get(r, 'PPOS')
             return (pos, depth.get((self.pgid(r), pos), 99), -self.get(r, 'POVR'), self.pgid(r))
@@ -200,8 +212,9 @@ class Roster:
         """Return a list of human-readable problems."""
         issues = []
         ents = self.depth_entries()
+        groups = self.groups()
         for tg in self.team_ids():
-            recs = self.team_records(tg)
+            recs = groups.get(tg, [])
             tn = self.team_name(tg)
             if len(recs) > TEAM_SIZE:
                 issues.append('%s: %d players (max %d)' % (tn, len(recs), TEAM_SIZE))
@@ -210,9 +223,9 @@ class Roster:
                 if c > 2:
                     issues.append('%s: jersey #%d is worn by %d players' % (tn, j, c))
             have = {(pos, d) for pg, pos, d in ents if pg // TEAM_SIZE == tg}
-            for pos in list(DEPTH) + list(SPECIAL_DEPTH):
+            for pos in DEPTH:   # NCAA 05's own rosters leave some special-teams slots (KOS, LS) empty
                 if (pos, 0) not in have:
-                    issues.append('%s: no starter at %s' % (tn, POSITIONS[pos] if pos < 21 else SPECIAL[pos]))
+                    issues.append('%s: no starter at %s' % (tn, POSITIONS[pos]))
             for r in recs:
                 first, last = self.name(r)
                 h = self.get(r, 'PHGT')

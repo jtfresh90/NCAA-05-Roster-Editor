@@ -122,8 +122,9 @@ def export_text(roster, key=None, teams=None):
     out.write('# top line is the starter. Delete a line to drop a player; add a line with PGID 0 to add one.\n')
     out.write('# Ratings show 40-99 and round to the game\'s 32 steps when applied.\n')
     out.write('Key=' + ','.join(n for n, _ in cols) + '\n')
+    groups, depth = roster.groups(), roster.depth_map()
     for tg in (teams or roster.team_ids()):
-        recs = roster.ordered_team(tg)
+        recs = roster.ordered_team(tg, groups.get(tg, []), depth)
         out.write('\nTeam = %s    Players:%d\n' % (roster.team_name(tg), len(recs)))
         for r in recs:
             out.write(','.join(format_value(roster, r, n, c) for n, c in cols) + '\n')
@@ -237,6 +238,7 @@ def apply_text(roster, text):
     # stage every change on copies; commit only when everything validated
     staged = {}
     used = {roster.pgid(r) for r in roster.play.records}
+    groups, depth = roster.groups(), roster.depth_map()
     names = [n for n, _ in cols]
     pg_i = names.index('PGID') if 'PGID' in names else None
     for tg, rows in blocks:
@@ -244,7 +246,7 @@ def apply_text(roster, text):
             rep.errors.append('%s is listed twice' % roster.team_name(tg)); continue
         if len(rows) > TEAM_SIZE:
             rep.errors.append('%s: %d players listed; a team holds at most %d' % (roster.team_name(tg), len(rows), TEAM_SIZE)); continue
-        existing = roster.ordered_team(tg)
+        existing = roster.ordered_team(tg, groups.get(tg, []), depth)
         by_pg = {roster.pgid(r): r for r in existing}
         team_used = set(); out = []; added = 0
         for k, (lineno, values) in enumerate(rows):
@@ -303,20 +305,21 @@ def apply_text(roster, text):
         return rep
 
     # commit
-    for tg, (out, removed, added, _) in staged.items():
-        fresh = {roster.pgid(r): r for r in out}
-        new_recs = []; last = None
-        for r in roster.play.records:
-            pg = roster.pgid(r)
-            if pg // TEAM_SIZE == tg:
-                if pg in fresh:
-                    new_recs.append(fresh.pop(pg)); last = len(new_recs)
-            else:
-                new_recs.append(r)
-        extra = [r for r in out if roster.pgid(r) in fresh]
-        at = last if last is not None else len(new_recs)
+    fresh = {tg: {roster.pgid(r): r for r in v[0]} for tg, v in staged.items()}
+    new_recs = []; last = {}
+    for r in roster.play.records:
+        pg = roster.pgid(r); tg = pg // TEAM_SIZE
+        if tg in fresh:
+            if pg in fresh[tg]:
+                new_recs.append(fresh[tg].pop(pg)); last[tg] = len(new_recs)
+        else:
+            new_recs.append(r)
+    for tg in sorted(fresh, key=lambda t: -last.get(t, 1 << 30)):   # insert from the back so indexes hold
+        extra = [r for r in staged[tg][0] if roster.pgid(r) in fresh[tg]]
+        at = last.get(tg, len(new_recs))
         new_recs[at:at] = extra
-        roster.play.records = new_recs
+    roster.play.records = new_recs
+    for tg, (out, removed, added, _) in staged.items():
         rep.teams.append(tg); rep.added += added; rep.removed += max(0, removed)
     for lineno, rec, col, v in staged_lookups:
         _set_columns(roster, rec, [col], [v], lineno, rep.errors)

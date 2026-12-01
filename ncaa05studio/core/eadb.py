@@ -68,15 +68,12 @@ class Field:
         if self.type == 1:
             s = self.offset // 8
             return bytes(rec[s:s + self.bits // 8])
-        off, n, v = self.offset, self.bits, 0
+        off, n = self.offset, self.bits
+        s0, e0 = off >> 3, (off + n + 7) >> 3
         if self.big:
-            for i in range(n):
-                b = off + i
-                v = (v << 1) | ((rec[b >> 3] >> (7 - (b & 7))) & 1)
+            v = (int.from_bytes(rec[s0:e0], 'big') >> (e0 * 8 - off - n)) & ((1 << n) - 1)
         else:
-            for i in range(n):
-                b = off + i
-                v |= ((rec[b >> 3] >> (b & 7)) & 1) << i
+            v = (int.from_bytes(rec[s0:e0], 'little') >> (off - s0 * 8)) & ((1 << n) - 1)
         if self.type == 2 and v >> (n - 1):
             v -= 1 << n
         return v
@@ -101,20 +98,18 @@ class Field:
         elif not 0 <= v <= self.max:
             raise DBError('%s: %d out of range 0..%d' % (self.name, v, self.max))
         off = self.offset
+        s0, e0 = off >> 3, (off + n + 7) >> 3
+        mask = (1 << n) - 1
         if self.big:
-            for i in range(n):
-                b = off + i; m = 0x80 >> (b & 7)
-                if (v >> (n - 1 - i)) & 1:
-                    rec[b >> 3] |= m
-                else:
-                    rec[b >> 3] &= ~m & 0xFF
+            shift = e0 * 8 - off - n
+            cur = int.from_bytes(rec[s0:e0], 'big')
+            cur = (cur & ~(mask << shift)) | (v << shift)
+            rec[s0:e0] = cur.to_bytes(e0 - s0, 'big')
         else:
-            for i in range(n):
-                b = off + i; m = 1 << (b & 7)
-                if (v >> i) & 1:
-                    rec[b >> 3] |= m
-                else:
-                    rec[b >> 3] &= ~m & 0xFF
+            shift = off - s0 * 8
+            cur = int.from_bytes(rec[s0:e0], 'little')
+            cur = (cur & ~(mask << shift)) | (v << shift)
+            rec[s0:e0] = cur.to_bytes(e0 - s0, 'little')
 
     def __repr__(self):
         return 'Field(%s type=%d off=%d bits=%d)' % (self.name, self.type, self.offset, self.bits)

@@ -1,0 +1,112 @@
+"""Command line for NCAA 05 Mod Studio.  Run:  python -m ncaa05studio <command> --help"""
+import argparse
+import sys
+
+from .core.gcm import Disc
+from .league import export_league_text, apply_league_text
+from .next_import import NextData, import_next, next_league_text
+from .roster import Roster
+from .sources import open_roster, open_league, write_file, LeagueFile, TemplateRoster
+from .textroster import export_text, apply_text
+
+
+def _roster(src, league=None):
+    info = None
+    scale = None
+    if league:
+        lf = open_league(league)
+        info = lf.team_info()
+        from .core.text import RatingScale
+        scale = RatingScale(lf.rating_table())
+    return Roster(src.db, info, scale)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='ncaa05studio', description='NCAA Football 2005 (GameCube) mod tools')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+
+    p = sub.add_parser('roster-export', help='roster save / TEMPLATE.DAT -> text')
+    p.add_argument('source'); p.add_argument('-o', '--out'); p.add_argument('--league', help='LEAGUE.DAT for team names')
+    p = sub.add_parser('roster-apply', help='apply roster text and write a new file')
+    p.add_argument('source'); p.add_argument('text'); p.add_argument('-o', '--out', required=True); p.add_argument('--league')
+    p = sub.add_parser('roster-check', help='list roster problems')
+    p.add_argument('source'); p.add_argument('--league')
+    p = sub.add_parser('import-next', help='import NCAA NEXT rosters (NEXT TEMPLATE.DAT) into a roster')
+    p.add_argument('source'); p.add_argument('next_template'); p.add_argument('-o', '--out', required=True)
+    p = sub.add_parser('league-export', help='LEAGUE.DAT -> text'); p.add_argument('league'); p.add_argument('-o', '--out')
+    p.add_argument('--all', action='store_true', help='include historic/fantasy/generic teams')
+    p = sub.add_parser('league-apply', help='apply league text and write a new LEAGUE.DAT')
+    p.add_argument('league'); p.add_argument('text'); p.add_argument('-o', '--out', required=True)
+    p = sub.add_parser('next-league', help='league text that brings NEXT names/conferences into NCAA 05')
+    p.add_argument('league'); p.add_argument('next_league'); p.add_argument('-o', '--out')
+    p = sub.add_parser('disc-info', help='show a disc image and its files'); p.add_argument('iso')
+    p = sub.add_parser('disc-get', help='copy one file out of a disc image')
+    p.add_argument('iso'); p.add_argument('name'); p.add_argument('-o', '--out', required=True)
+    p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
+    p.add_argument('iso'); p.add_argument('out')
+    p.add_argument('--file', action='append', default=[], metavar='DISCNAME=PATH', help='e.g. TEMPLATE.DAT=my/TEMPLATE.DAT')
+    p.add_argument('--folder', action='store_true', help='write Dolphin\'s extracted-disc folder instead of an image')
+    a = ap.parse_args(argv)
+
+    if a.cmd == 'roster-export':
+        r = _roster(open_roster(a.source), a.league)
+        txt = export_text(r)
+        if a.out:
+            open(a.out, 'w', encoding='utf-8').write(txt)
+        else:
+            sys.stdout.write(txt)
+    elif a.cmd == 'roster-apply':
+        src = open_roster(a.source); r = _roster(src, a.league)
+        rep = apply_text(r, open(a.text, encoding='utf-8').read())
+        for e in rep.errors:
+            print(e, file=sys.stderr)
+        print(rep.summary())
+        if rep.errors:
+            return 1
+        write_file(a.out, src.to_bytes())
+    elif a.cmd == 'roster-check':
+        issues = _roster(open_roster(a.source), a.league).check()
+        print('\n'.join(issues) if issues else 'No problems found.')
+    elif a.cmd == 'import-next':
+        src = open_roster(a.source); r = Roster(src.db)
+        rep = import_next(r, NextData(open(a.next_template, 'rb').read()))
+        for tg, name, before, after, note in rep:
+            print('%-20s %3d -> %3d  %s' % (name, before, after, note))
+        write_file(a.out, src.to_bytes())
+    elif a.cmd == 'league-export':
+        txt = export_league_text(open_league(a.league), a.all)
+        open(a.out, 'w', encoding='utf-8').write(txt) if a.out else sys.stdout.write(txt)
+    elif a.cmd == 'league-apply':
+        lf = open_league(a.league)
+        errors, n = apply_league_text(lf, open(a.text, encoding='utf-8').read())
+        for e in errors:
+            print(e, file=sys.stderr)
+        if errors:
+            return 1
+        write_file(a.out, lf.to_bytes()); print('%d change(s) written.' % n)
+    elif a.cmd == 'next-league':
+        txt = next_league_text(open(a.next_league, 'rb').read(), open_league(a.league))
+        open(a.out, 'w', encoding='utf-8').write(txt) if a.out else sys.stdout.write(txt)
+    elif a.cmd == 'disc-info':
+        d = Disc(a.iso)
+        print('%s  %s%s' % (d.game_id, d.title, '  (NKit image)' if d.nkit else ''))
+        for p, e in sorted(d.files.items()):
+            print('%12d  %s' % (e.size, p))
+    elif a.cmd == 'disc-get':
+        write_file(a.out, Disc(a.iso).read(a.name))
+    elif a.cmd == 'build':
+        d = Disc(a.iso)
+        rep = {}
+        for item in a.file:
+            name, path = item.split('=', 1)
+            rep[name] = open(path, 'rb').read()
+        if a.folder:
+            d.extract(a.out, rep); print('Dolphin folder written: open %s/sys/main.dol in Dolphin.' % a.out)
+        else:
+            for path, how in d.build_image(a.out, rep).items():
+                print('%s: %s' % (path, how))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -45,7 +45,7 @@ def main(argv=None):
     p.add_argument('iso'); p.add_argument('name'); p.add_argument('-o', '--out', required=True)
     p = sub.add_parser('texture-probe', help='write a small zip describing the disc\'s archives (for texture research)')
     p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_probe.zip')
-    p = sub.add_parser('uniform-index', help='list every texture bundle in PLADATA.DAT with thumbnails (zip)')
+    p = sub.add_parser('uniform-index', help='list every entry of an archive (GameCube or PS2 disc), with uniform thumbnails (zip)')
     p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_uniform_index.zip')
     p.add_argument('--archive', default='PLADATA.DAT')
     p = sub.add_parser('archive-get', help='copy chosen archive entries (decompressed) into a zip')
@@ -97,12 +97,14 @@ def main(argv=None):
         txt = next_league_text(open(a.next_league, 'rb').read(), open_league(a.league))
         open(a.out, 'w', encoding='utf-8').write(txt) if a.out else sys.stdout.write(txt)
     elif a.cmd == 'disc-info':
-        d = Disc(a.iso)
+        from .core.iso9660 import open_disc
+        d = open_disc(a.iso)
         print('%s  %s%s' % (d.game_id, d.title, '  (NKit image)' if d.nkit else ''))
         for p, e in sorted(d.files.items()):
             print('%12d  %s' % (e.size, p))
     elif a.cmd == 'disc-get':
-        write_file(a.out, Disc(a.iso).read(a.name))
+        from .core.iso9660 import open_disc
+        write_file(a.out, open_disc(a.iso).read(a.name))
     elif a.cmd == 'texture-probe':
         from .probe import probe
         probe(a.iso, a.out)

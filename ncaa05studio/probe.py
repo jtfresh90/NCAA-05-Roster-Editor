@@ -8,13 +8,14 @@ import re
 import zipfile
 
 from .core.gcm import Disc
+from .core.iso9660 import open_disc
 from .core.terf import rle21_decode
 
 PRIORITY = re.compile(r'UNI|TEAM|HELM|JERS|PANT|NUMB|NUM|PLA|PLY|TEX|GEAR|FACE|LOGO|STAD', re.I)
 
 
 def probe(iso_path, out_zip, budget=9 * 1024 * 1024, log=print):
-    d = Disc(iso_path)
+    d = open_disc(iso_path)
     zf = zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9)
     used = 0
 
@@ -119,8 +120,9 @@ def uniform_index(iso_path, out_zip, archive='PLADATA.DAT', budget=9 * 1024 * 10
     import csv, io
     from PIL import Image, ImageDraw
     from .core.mmap import MMap
-    d = Disc(iso_path)
+    d = open_disc(iso_path)
     t = _terf_entries(d, archive)
+    big = t.E == '>'
     rows, sets = [], []
     for i in range(t.n):
         if not t.dirs[i][1]:
@@ -131,7 +133,9 @@ def uniform_index(iso_path, out_zip, archive='PLADATA.DAT', budget=9 * 1024 * 10
             rows.append([i, t.comps[i][0], 'error', str(e)]); continue
         kind = b[:4].decode('latin-1', 'replace')
         desc = ''
-        if b[:4] == b'MMAP':
+        if b[:4] == b'MMAP' and not big:
+            desc = ';'.join(_ps2_mmap_names(b))
+        elif b[:4] == b'MMAP':
             m = MMap(b)
             desc = ';'.join('%s:%dx%d:%d' % (x.name, x.width, x.height, x.fmt) for x in m.textures if x.images)
             if any(x.name.startswith(('TORSO', 'HELMET', 'HIP')) for x in m.textures):
@@ -171,9 +175,26 @@ def uniform_index(iso_path, out_zip, archive='PLADATA.DAT', budget=9 * 1024 * 10
     return len(rows), len(sets)
 
 
+def _ps2_mmap_names(b):
+    import struct
+    ntex, nimg = struct.unpack_from('<HH', b, 0x0C)
+    _, o_img, _, o_foot = struct.unpack_from('<IIII', b, 0x14)
+    out = []
+    rec = o_foot + 16 * ntex
+    for k in range(ntex):
+        name = b[o_foot + 16 * k:o_foot + 16 * k + 16].split(b'\0')[0].decode('latin-1')
+        npv, lv, fi = struct.unpack_from('<HHH', b, rec + 12 * k)
+        if lv and fi < nimg:
+            w, h, fmt = struct.unpack_from('<HHH', b, o_img + 16 * fi)
+            out.append('%s:%dx%d:%d' % (name, w, h, fmt))
+        else:
+            out.append(name)
+    return out
+
+
 def archive_get(iso_path, archive, entries, out_zip):
     """Copy chosen TERF entries (decoded) into a zip."""
-    d = Disc(iso_path)
+    d = open_disc(iso_path)
     t = _terf_entries(d, archive)
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
         for i in entries:

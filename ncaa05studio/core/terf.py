@@ -50,18 +50,21 @@ def rle21_encode(src):
 
 
 class Terf:
-    def __init__(self, data):
+    def __init__(self, data, endian=None):
         d = self.d = bytes(data)
         if d[:4] != b'TERF':
             raise TerfError('not a TERF archive')
-        self.align = struct.unpack_from('>H', d, 12)[0] or 0x40
-        self.n = struct.unpack_from('>H', d, 14)[0]
+        if endian is None:   # PS2 archives store the header size (0x10/0x40/0x80) little-endian at offset 4
+            endian = '<' if struct.unpack_from('<I', d, 4)[0] < 0x10000 else '>'
+        self.E = E = endian
+        self.align = struct.unpack_from(E + 'H', d, 12)[0] or 0x40
+        self.n = struct.unpack_from(E + 'H', d, 14)[0]
         self.dir1, self.comp_off, self.data = d.find(b'DIR1'), d.find(b'COMP'), d.find(b'DATA')
         if self.comp_off > self.data:
             self.comp_off = -1
-        self.dirs = [struct.unpack_from('>II', d, self.dir1 + 8 + 8 * i) for i in range(self.n)]
+        self.dirs = [struct.unpack_from(E + 'II', d, self.dir1 + 8 + 8 * i) for i in range(self.n)]
         if self.comp_off >= 0:
-            self.comps = [struct.unpack_from('>II', d, self.comp_off + 8 + 8 * i) for i in range(self.n)]
+            self.comps = [struct.unpack_from(E + 'II', d, self.comp_off + 8 + 8 * i) for i in range(self.n)]
         else:
             self.comps = [(0, s) for _, s in self.dirs]
         self._replace = {}
@@ -97,6 +100,8 @@ class Terf:
         self._replace[i] = (c, stored, len(raw), bytes(raw))
 
     def to_bytes(self):
+        if self.E != '>':
+            raise TerfError('writing PS2 archives is not supported')
         d = self.d
         dirs = list(self.dirs); comps = list(self.comps)
         head = bytearray(d[:self.data + 8]); body = bytearray()

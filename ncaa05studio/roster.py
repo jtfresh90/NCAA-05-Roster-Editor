@@ -27,6 +27,11 @@ FALLBACK = {0: [], 1: [2, 3], 2: [1, 4], 3: [4, 16, 1], 4: [2, 3, 5, 9], 5: [9, 
             19: [20], 20: [19]}
 
 YEARS = ['FR', 'SO', 'JR', 'SR']
+# plausible weights by position, for Check
+WEIGHT_RANGE = {0: (170, 265), 1: (165, 260), 2: (200, 280), 3: (160, 245), 4: (210, 290), 5: (260, 400),
+                6: (260, 400), 7: (260, 400), 8: (260, 400), 9: (260, 400), 10: (220, 330), 11: (220, 330),
+                12: (250, 380), 13: (200, 275), 14: (205, 280), 15: (200, 275), 16: (160, 225), 17: (170, 235),
+                18: (170, 240), 19: (160, 250), 20: (160, 260)}
 
 _DATA = os.path.join(os.path.dirname(__file__), 'data')
 
@@ -228,7 +233,10 @@ class Roster:
                     issues.append('%s: no starter at %s' % (tn, POSITIONS[pos]))
             for r in recs:
                 first, last = self.name(r)
-                h = self.get(r, 'PHGT')
+                h = self.get(r, 'PHGT'); wt = self.get(r, 'PWGT') + 160; pos = self.get(r, 'PPOS')
                 if not 64 <= h <= 84:
                     issues.append('%s: %s %s height %d inches looks wrong' % (tn, first, last, h))
+                lo, hi = WEIGHT_RANGE.get(pos, (160, 415))
+                if not lo <= wt <= hi:
+                    issues.append('%s: %s %s (%s) weighs %d lb - check it' % (tn, first, last, POSITIONS[pos], wt))
         return issues

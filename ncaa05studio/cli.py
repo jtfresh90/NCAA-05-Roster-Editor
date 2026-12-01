@@ -41,7 +41,7 @@ def main(argv=None):
     p = sub.add_parser('next-league', help='league text that brings NEXT names/conferences into NCAA 05')
     p.add_argument('league'); p.add_argument('next_league'); p.add_argument('-o', '--out')
     p = sub.add_parser('disc-info', help='show a disc image and its files'); p.add_argument('iso')
-    p = sub.add_parser('disc-get', help='copy one file out of a disc image')
+    p = sub.add_parser('disc-get', help='copy one file out of a disc image (also main.dol / boot.bin on GameCube)')
     p.add_argument('iso'); p.add_argument('name'); p.add_argument('-o', '--out', required=True)
     p = sub.add_parser('texture-probe', help='write a small zip describing the disc\'s archives (for texture research)')
     p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_probe.zip')
@@ -104,7 +104,12 @@ def main(argv=None):
             print('%12d  %s' % (e.size, p))
     elif a.cmd == 'disc-get':
         from .core.iso9660 import open_disc
-        write_file(a.out, open_disc(a.iso).read(a.name))
+        d = open_disc(a.iso)
+        sysfiles = {'main.dol': 'dol', 'boot.bin': 'boot', 'bi2.bin': 'bi2', 'apploader.img': 'apploader'}
+        if a.name.lower() in sysfiles and hasattr(d, sysfiles[a.name.lower()]):
+            write_file(a.out, getattr(d, sysfiles[a.name.lower()]))
+        else:
+            write_file(a.out, d.read(a.name))
     elif a.cmd == 'texture-probe':
         from .probe import probe
         probe(a.iso, a.out)

@@ -1,0 +1,421 @@
+tgid,school,mascot,abbrev,conference,type
+1,Air Force,Falcons,AF,Mountain West,0
+2,Akron,Zips,Zips,MAC,0
+3,Alabama,Crimson Tide,Bama,SEC,0
+4,Arizona,Wildcats,Ariz,Pac-10,0
+5,Arizona State,Sun Devils,ASU,Pac-10,0
+6,Arkansas,Razorbacks,Ark,SEC,0
+7,Arkansas State,Indians,Ark St,Sun Belt,0
+8,Army,Black Knights,Army,C-USA,0
+9,Auburn,Tigers,Aub,SEC,0
+10,Ball State,Cardinals,Ball St,MAC,0
+11,Baylor,Bears,Baylor,Big 12,0
+12,Boise State,Broncos,Boise,WAC,0
+13,Boston College,Eagles,BC,Big East,0
+14,Bowling Green,Falcons,BGSU,MAC,0
+15,Buffalo,Bulls,Buff,MAC,0
+16,BYU,Cougars,BYU,Mountain West,0
+17,Cal,Golden Bears,Cal,Pac-10,0
+18,UCF,Golden Knights,UCF,MAC,0
+19,Central Michigan,Chippewas,CMU,MAC,0
+20,Cincinnati,Bearcats,Cin,C-USA,0
+21,Clemson,Tigers,Clem,ACC,0
+22,Colorado,Buffaloes,CU,Big 12,0
+23,Colorado State,Rams,CSU,Mountain West,0
+24,Duke,Blue Devils,Duke,ACC,0
+25,ECU,Pirates,ECU,C-USA,0
+26,Eastern Michigan,Eagles,EMU,MAC,0
+27,Florida,Gators,UF,SEC,0
+28,Florida State,Seminoles,FSU,ACC,0
+29,Fresno State,Bulldogs,FS,WAC,0
+30,Georgia,Bulldogs,UGA,SEC,0
+31,Georgia Tech,Yellow Jackets,GT,ACC,0
+32,Hawaii,Warriors,Hawaii,WAC,0
+33,Houston,Cougars,Hou,C-USA,0
+34,Idaho,Vandals,Idaho,Sun Belt,0
+35,Illinois,Fighting Illini,Illini,Big Ten,0
+36,Indiana,Hoosiers,IU,Big Ten,0
+37,Iowa,Hawkeyes,Iowa,Big Ten,0
+38,Iowa State,Cyclones,ISU,Big 12,0
+39,Kansas,Jayhawks,KU,Big 12,0
+40,Kansas State,Wildcats,KSU,Big 12,0
+41,Kent State,Golden Flashes,Kent,MAC,0
+42,Kentucky,Wildcats,UK,SEC,0
+43,Louisiana Tech,Bulldogs,La Tech,WAC,0
+44,Louisville,Cardinals,Louis,C-USA,0
+45,LSU,Tigers,LSU,SEC,0
+46,Marshall,Thundering Herd,Marsh,MAC,0
+47,Maryland,Terrapins,UMD,ACC,0
+48,Memphis,Tigers,Mem,C-USA,0
+49,Miami,Hurricanes,Miami,ACC,0
+50,Miami (OH),RedHawks,Miami U,MAC,0
+51,Michigan,Wolverines,Mich,Big Ten,0
+52,Michigan State,Spartans,MSU,Big Ten,0
+53,Mid Tenn State,Blue Raiders,MTSU,Sun Belt,0
+54,Minnesota,Golden Gophers,Minn,Big Ten,0
+55,Mississippi State,Bulldogs,Miss St,SEC,0
+56,Missouri,Tigers,Mizzou,Big 12,0
+57,Navy,Midshipmen,Navy,1A Independents,0
+58,Nebraska,Cornhuskers,Neb,Big 12,0
+59,Nevada,Wolf Pack,Nevada,WAC,0
+60,New Mexico,Lobos,UNM,Mountain West,0
+61,New Mexico State,Aggies,NMSU,Sun Belt,0
+62,North Carolina,Tar Heels,UNC,ACC,0
+63,NC State,Wolfpack,NCSU,ACC,0
+64,North Texas,Mean Green,NT,Sun Belt,0
+65,UL Monroe,Indians,ULM,Sun Belt,0
+66,Northern Illinois,Huskies,NIU,MAC,0
+67,Northwestern,Wildcats,NU,Big Ten,0
+68,Notre Dame,Fighting Irish,ND,1A Independents,0
+69,Ohio,Bobcats,Ohio,MAC,0
+70,Ohio State,Buckeyes,Bucks,Big Ten,0
+71,Oklahoma,Sooners,OU,Big 12,0
+72,Oklahoma State,Cowboys,Ok St,Big 12,0
+73,Ole Miss,Rebels,Miss,SEC,0
+74,Oregon,Ducks,Oregon,Pac-10,0
+75,Oregon State,Beavers,Or St,Pac-10,0
+76,Penn State,Nittany Lions,PSU,Big Ten,0
+77,Pittsburgh,Panthers,Pitt,Big East,0
+78,Purdue,Boilermakers,Purdue,Big Ten,0
+79,Rice,Owls,Rice,WAC,0
+80,Rutgers,Scarlet Knights,RU,Big East,0
+81,San Diego State,Aztecs,SDSU,Mountain West,0
+82,San Jose State,Spartans,SJSU,WAC,0
+83,SMU,Mustangs,SMU,WAC,0
+84,South Carolina,Gamecocks,S Car,SEC,0
+85,Southern Miss,Golden Eagles,USM,C-USA,0
+86,UL Lafayette,Ragin' Cajuns,ULL,Sun Belt,0
+87,Stanford,Cardinal,Stan,Pac-10,0
+88,Syracuse,Orangemen,SU,Big East,0
+89,TCU,Horned Frogs,TCU,C-USA,0
+90,Temple,Owls,Temple,Big East,0
+91,Tennessee,Volunteers,Tenn,SEC,0
+92,Texas,Longhorns,Texas,Big 12,0
+93,Texas A&M,Aggies,TAMU,Big 12,0
+94,Texas Tech,Red Raiders,Tx Tech,Big 12,0
+95,Toledo,Rockets,Toledo,MAC,0
+96,Tulane,Green Wave,Tulane,C-USA,0
+97,Tulsa,Golden Hurricane,Tulsa,WAC,0
+98,UAB,Blazers,UAB,C-USA,0
+99,UCLA,Bruins,UCLA,Pac-10,0
+100,UConn,Huskies,UConn,Big East,0
+101,UNLV,Rebels,UNLV,Mountain West,0
+102,USC,Trojans,USC,Pac-10,0
+103,Utah,Utes,Utah,Mountain West,0
+104,Utah State,Aggies,Utah St,Sun Belt,0
+105,UTEP,Miners,UTEP,WAC,0
+106,Vanderbilt,Commodores,Vandy,SEC,0
+107,Virginia,Cavaliers,UVA,ACC,0
+108,Virginia Tech,Hokies,VT,ACC,0
+109,Wake Forest,Demon Deacons,Wake,ACC,0
+110,Washington,Huskies,Wash,Pac-10,0
+111,Washington State,Cougars,WSU,Pac-10,0
+112,West Virginia,Mountaineers,WVU,Big East,0
+113,Western Michigan,Broncos,WMU,MAC,0
+114,Wisconsin,Badgers,Wisc,Big Ten,0
+115,Wyoming,Cowboys,Wyo,Mountain West,0
+116,Alabama A&M,Bulldogs,AAMU,SWAC,1
+117,Alabama State,Hornets,Bama St,SWAC,1
+118,Alcorn State,Braves,Alcorn,SWAC,1
+119,Ark - Pine Bluff,Golden Lions,UAPB,SWAC,1
+120,Bethune-Cookman,Wildcats,BCC,MEAC,1
+121,Brown,Bears,Brown,Ivy League,1
+122,Columbia,Lions,Columb,Ivy League,1
+123,Cornell,Big Red,Corn,Ivy League,1
+124,Dartmouth,Big Green,Dart,Ivy League,1
+125,Delaware State,Hornets,DSU,MEAC,1
+126,Florida A&M,Rattlers,FAMU,MEAC,1
+127,Grambling State,Tigers,Gramb,SWAC,1
+128,Hampton,Pirates,HU,MEAC,1
+129,Harvard,Crimson,Harv,Ivy League,1
+130,Howard,Bison,Howard,MEAC,1
+131,Jackson State,Tigers,JSU,SWAC,1
+132,Miss Valley State,Delta Devils,MVSU,SWAC,1
+133,Morgan State,Bears,Morgan,MEAC,1
+134,Norfolk State,Spartans,NSU,MEAC,1
+135,NC A&T State,Aggies,NC A&T,MEAC,1
+136,Penn,Quakers,Penn,Ivy League,1
+137,Prairie View A&M,Panthers,PVAMU,SWAC,1
+138,Princeton,Tigers,Prince,Ivy League,1
+139,S Carolina State,Bulldogs,SCSU,MEAC,1
+140,Southern,Jaguars,South,SWAC,1
+141,Texas Southern,Tigers,TSU,SWAC,1
+142,Yale,Bulldogs,Yale,Ivy League,1
+143,Troy State,Trojans,Troy,Sun Belt,0
+144,USF,Bulls,USF,C-USA,0
+145,All-UCLA,Bruins,A-UCLA,Historic,2
+146,All-Alabama,Crimson Tide,A-Bama,Historic,2
+147,All-Georgia,Bulldogs,A-UGA,Historic,2
+148,All-Florida,Gators,A-UF,Historic,2
+149,All-Miami,Hurricanes,A-Mia,Historic,2
+150,All-Michigan,Wolverines,A-Mich,Historic,2
+151,All-Nebraska,Cornhuskers,A-Neb,Historic,2
+152,All-USC,Trojans,A-USC,Historic,2
+153,All-Notre Dame,Fighting Irish,A-ND,Historic,2
+154,All-Oklahoma,Sooners,A-OU,Historic,2
+155,All-Penn State,Nittany Lions,A-PSU,Historic,2
+156,All-Pittsburgh,Panthers,A-Pitt,Historic,2
+157,All-Tennessee,Volunteers,A-Tenn,Historic,2
+158,All-FSU,Seminoles,A-FSU,Historic,2
+159,All-Ohio State,Buckeyes,A-OSU,Historic,2
+160,1AA East,,1AAE,Generic,1
+161,1AA West,,1AAW,Generic,1
+162,1AA Northwest,,1AANW,Generic,1
+163,1AA Midwest,,1AAMW,Generic,1
+164,1AA Southeast,,1AASE,Generic,1
+165,2000,All-Americans,2000 AA,Historic,2
+166,1999,All-Americans,1999 AA,Historic,2
+167,1998,All-Americans,1998 AA,Historic,2
+168,1997,All-Americans,1997 AA,Historic,2
+169,1996,All-Americans,1996 AA,Historic,2
+170,1995,All-Americans,1995 AA,Historic,2
+171,1994,All-Americans,1994 AA,Historic,2
+172,1993,All-Americans,1993 AA,Historic,2
+173,1992,All-Americans,1992 AA,Historic,2
+174,1991,All-Americans,1991 AA,Historic,2
+175,2001,All-Americans,2001 AA,Historic,2
+176,2002,All-Americans,2002 AA,Historic,2
+177,Delaware,Fightin' Blue Hens,UD,Atlantic 10,1
+178,Hofstra,Pride,Hof,Atlantic 10,1
+179,James Madison,Dukes,JMU,Atlantic 10,1
+180,Maine,Black Bears,Maine,Atlantic 10,1
+181,UMass,Minutemen,UMass,Atlantic 10,1
+182,New Hampshire,Wildcats,UNH,Atlantic 10,1
+183,Northeastern,Huskies,N'East,Atlantic 10,1
+184,Rhode Island,Rams,URI,Atlantic 10,1
+185,Richmond,Spiders,Rich,Atlantic 10,1
+186,Villanova,Wildcats,Nova,Atlantic 10,1
+187,William and Mary,Tribe,W&M,Atlantic 10,1
+188,Appalachian State,Mountaineers,App St,Southern,1
+189,The Citadel,Bulldogs,Citadel,Southern,1
+191,Elon,Phoenix,Elon,Southern,1
+192,Furman,Paladins,Furman,Southern,1
+193,Georgia Southern,Eagles,GSU,Southern,1
+194,Chattanooga,Mocs,UTC,Southern,1
+195,Western Carolina,Catamounts,WCU,Southern,1
+196,Wofford,Terriers,Woff,Southern,1
+197,E Washington,Eagles,EWU,Big Sky,1
+198,Idaho State,Bengals,Id St,Big Sky,1
+199,Montana,Grizzlies,Mont,Big Sky,1
+200,Montana State,Bobcats,Mont St,Big Sky,1
+201,Northern Arizona,Lumberjacks,NAU,Big Sky,1
+202,Portland State,Vikings,Port St,Big Sky,1
+203,Sacramento State,Hornets,CSUS,Big Sky,1
+204,Weber State,Wildcats,Weber,Big Sky,1
+205,Illinois State,Redbirds,Ill St,Gateway,1
+206,Indiana State,Sycamores,Ind St,Gateway,1
+207,UNI,Panthers,UNI,Gateway,1
+208,Southern Illinois,Salukis,SIU,Gateway,1
+209,SW Missouri St,Bears,SMS,Gateway,1
+210,Western Illinois,Leathernecks,WIU,Gateway,1
+211,Western Kentucky,Hilltoppers,WKU,Gateway,1
+212,Youngstown State,Penguins,YSU,Gateway,1
+213,McNeese State,Cowboys,McNeese,Southland,1
+214,Northwestern St,Demons,NSULA,Southland,1
+215,Nicholls State,Colonels,Nich St,Southland,1
+216,Stephen F. Austin,Lumberjacks,SFASU,Southland,1
+217,Sam Houston St,Bearkats,SHSU,Southland,1
+218,Texas State,Bobcats,Tx St,Southland,1
+219,Eastern Illinois,Panthers,EIU,Ohio Valley,1
+220,Murray State,Racers,Murray,Ohio Valley,1
+221,Eastern Kentucky,Colonels,EKU,Ohio Valley,1
+222,SE Missouri St,Indians,SE Mo,Ohio Valley,1
+223,Jacksonville State,Gamecocks,Jack St,Ohio Valley,1
+224,Tennessee Tech,Golden Eagles,Tn Tech,Ohio Valley,1
+225,Tennessee State,Tigers,Tenn St,Ohio Valley,1
+226,Samford,Bulldogs,Samford,Ohio Valley,1
+227,Tennessee-Martin,Skyhawks,UTM,Ohio Valley,1
+228,Towson,Tigers,Towson,Atlantic 10,1
+229,Florida Atlantic,Owls,FAU,1A Independents,0
+230,FIU,Golden Panthers,FIU,1A Independents,0
+250,Bama Mascot,Big Al,Bama,Fantasy,3
+251,ASU Mascot,Sparky,ASU,Fantasy,3
+252,Aub Mascot,Aubie,Aub,Fantasy,3
+253,Duke Mascot,Blue Devil,Duke,Fantasy,3
+254,UF Mascot,Albert,UF,Fantasy,3
+255,UGA Mascot,Hairy Dawg,UGA,Fantasy,3
+256,GT Mascot,Buzz,GT,Fantasy,3
+257,KSU Mascot,Willie Wildcat,KSU,Fantasy,3
+258,Miami Mascot,Sebastian,Miami,Fantasy,3
+259,MSU Mascot,Sparty,MSU,Fantasy,3
+260,Miss St Mascot,Bully,Miss St,Fantasy,3
+261,Neb Mascot,Herbie Husker,Neb,Fantasy,3
+262,Bucks Mascot,Brutus Buckeye,Bucks,Fantasy,3
+263,Or St Mascot,Benny Beaver,Or St,Fantasy,3
+264,PSU Mascot,Nittany Lion,PSU,Fantasy,3
+265,Purd Mascot,Purdue Pete,Purdue,Fantasy,3
+266,Tenn Mascot,Smokey,Tenn,Fantasy,3
+267,VT Mascot,Hokie Bird,VT,Fantasy,3
+268,Wash Mascot,Harry,Wash,Fantasy,3
+269,Wisc Mascot,Bucky Badger,Wisc,Fantasy,3
+270,Clem Mascot,The Tiger,Clem,Fantasy,3
+271,Texas Mascot,Hook'Em,Texas,Fantasy,3
+272,Iowa Mascot,Herky Hawkeye,Iowa,Fantasy,3
+273,Ark Mascot,Big Red,Ark,Fantasy,3
+274,Ariz Mascot,Wilbur Wildcat,Ariz,Fantasy,3
+275,CSU Mascot,Cam the Ram,CSU,Fantasy,3
+276,SU Mascot,Otto,SU,Fantasy,3
+277,ECU Mascot,Pee Dee,ECU,Fantasy,3
+278,UMD Mascot,Testudo,UMD,Fantasy,3
+279,Minn Mascot,Goldy Gopher,Minn,Fantasy,3
+280,Wake Mascot,The Deacon,Wake,Fantasy,3
+281,Louis Mascot,Cardinal Bird,Louis,Fantasy,3
+282,NU Mascot,Willie,NU,Fantasy,3
+283,BC Mascot,Baldwin,BC,Fantasy,3
+284,BYU Mascot,Cosmo,BYU,Fantasy,3
+285,ISU Mascot,Cy,ISU,Fantasy,3
+286,UNC Mascot,Rameses,UNC,Fantasy,3
+287,AF Mascot,The Falcon,AF,Fantasy,3
+288,Zips Mascot,Zippy,Zips,Fantasy,3
+289,UNT Mascot,Scrappy,UNT,Fantasy,3
+290,Ok St Mascot,Pistol Pete,Ok St,Fantasy,3
+291,Pitt Mascot,Roc the Panther,Pitt,Fantasy,3
+292,CU Mascot,Chip,CU,Fantasy,3
+293,UCLA Mascot,Joe Bruin,UCLA,Fantasy,3
+294,LSU Mascot,Mike the Tiger,LSU,Fantasy,3
+295,Miss Mascot,Colonel Reb,Miss,Fantasy,3
+296,UVA Mascot,The Cavalier,UVA,Fantasy,3
+297,UCF Mascot,Knightro,UCF,Fantasy,3
+298,TCU Mascot,SuperFrog,TCU,Fantasy,3
+299,S Car Mascot,Cocky,S Car,Fantasy,3
+300,1924 Notre Dame,Fighting Irish,24 ND,Historic,4
+302,1954 Ohio State,Buckeyes,54 OSU,Historic,4
+303,1961 Alabama,Crimson Tide,61 Bama,Historic,4
+304,1972 USC,Trojans,72 USC,Historic,4
+305,WVU Mascot,The Mountaineer,WVU,Fantasy,3
+306,NCSU Mascot,Mr. Wuf,NCSU,Fantasy,3
+307,WSU Mascot,Butch,WSU,Fantasy,3
+308,USM Mascot,Seymour,USM,Fantasy,3
+309,Marsh Mascot,Marco,Marsh,Fantasy,3
+310,KU Mascot,Big Jay,KU,Fantasy,3
+311,UK Mascot,The Wildcat,UK ,Fantasy,3
+312,MTSU Mascot,Lightning,MTSU,Fantasy,3
+313,Mizzou Mascot,Truman the Tiger,Mizzou,Fantasy,3
+314,Vandy Mascot,Mr. C,Vandy,Fantasy,3
+315,Ball St Mascot,Charlie Cardinal,Ball St,Fantasy,3
+316,Cin Mascot,The Bearcat,Cin,Fantasy,3
+317,Cal Mascot,Oski,Cal,Fantasy,3
+318,UNM Mascot,Lobo Louie,UNM,Fantasy,3
+319,Ohio Mascot,The Bobcat,Ohio,Fantasy,3
+320,ND Mascot,The Leprechaun,ND,Fantasy,3
+321,UNLV Mascot,Hey Reb,UNLV,Fantasy,3
+322,Wyo Mascot,Pistol Pete,Wyo,Fantasy,3
+323,FS Mascot,Timeout,FS,Fantasy,3
+324,Hou Mascot,Shasta,Hou,Fantasy,3
+325,1996 Arizona State,Sun Devils,96 ASU,Historic,5
+326,1930 Notre Dame,Fighting Irish,30 ND,Historic,4
+327,1932 USC,Trojans,32 USC,Historic,4
+328,1934 Minnesota,Golden Gophers,34 Minn,Historic,4
+329,1938 Tennessee,Volunteers,38 Tenn,Historic,4
+330,1941 Minnesota,Golden Gophers,41 Minn,Historic,4
+331,1944 Army,Black Knights,44 Army,Historic,4
+332,1945 Army,Black Knights,45 Army,Historic,4
+333,1946 Army,Black Knights,46 Army,Historic,4
+334,1946 Notre Dame,Fighting Irish,46 ND,Historic,4
+335,1947 Michigan,Wolverines,47 Mich,Historic,4
+336,1947 Notre Dame,Fighting Irish,47 ND,Historic,4
+337,1948 Michigan,Wolverines,48 Mich,Historic,4
+338,1949 Notre Dame,Fighting Irish,49 ND,Historic,4
+339,1952 Michigan State,Spartans,52 MSU,Historic,4
+340,1954 UCLA,Bruins,54 UCLA,Historic,4
+341,1955 Oklahoma,Sooners,55 OU,Historic,4
+342,1956 Oklahoma,Sooners,56 OU,Historic,4
+343,1958 LSU,Tigers,58 LSU,Historic,4
+344,1959 Syracuse,Orangemen,59 SU,Historic,4
+345,1962 USC,Trojans,62 USC,Historic,4
+346,1963 Texas,Longhorns,63 Tex,Historic,4
+347,1966 Michigan State,Spartans,66 MSU,Historic,4
+348,1966 Notre Dame,Fighting Irish,66 ND,Historic,4
+349,1968 Ohio State,Buckeyes,68 OSU,Historic,4
+350,1969 Texas,Longhorns,69 Tex,Historic,4
+351,1970 Nebraska,Cornhuskers,70 Neb,Historic,4
+352,1971 Nebraska,Cornhuskers,71 Neb,Historic,4
+353,1973 Notre Dame,Fighting Irish,73 ND,Historic,4
+354,1974 Oklahoma,Sooners,74 OU,Historic,4
+355,1975 Oklahoma,Sooners,75 OU,Historic,4
+356,1976 Pittsburgh,Panthers,76 Pitt,Historic,4
+357,1977 Notre Dame,Fighting Irish,77 ND,Historic,4
+358,1978 Alabama,Crimson Tide,78 Bama,Historic,4
+359,1979 Alabama,Crimson Tide,79 Bama,Historic,4
+360,1980 Georgia,Bulldogs,80 UGA,Historic,5
+361,1981 Clemson,Tigers,81 Clem,Historic,5
+362,1982 Penn State,Nittany Lions,82 PSU,Historic,5
+363,1983 Miami,Hurricanes,83 Mia,Historic,5
+364,1984 BYU,Cougars,84 BYU,Historic,5
+365,1985 Oklahoma,Sooners,85 OU,Historic,5
+366,1986 Penn State,Nittany Lions,86 PSU,Historic,5
+367,1987 Miami,Hurricanes,87 Mia,Historic,5
+368,1988 Notre Dame,Fighting Irish,88 ND,Historic,5
+369,1989 Miami,Hurricanes,89 Mia,Historic,5
+370,1990 Colorado,Buffaloes,90 CU,Historic,5
+371,1990 Georgia Tech,Yellow Jackets,90 GT,Historic,5
+372,1991 Miami,Hurricanes,91 Mia,Historic,5
+373,1991 Washington,Huskies,91 Wash,Historic,5
+374,1992 Alabama,Crimson Tide,92 Bama,Historic,5
+375,1993 Florida State,Seminoles,93 FSU,Historic,5
+376,1994 Nebraska,Cornhuskers,94 Neb,Historic,5
+377,1994 Penn State,Nittany Lions,94 PSU,Historic,5
+378,1995 Nebraska,Cornhuskers,95 Neb,Historic,5
+379,1996 Florida,Gators,96 UF,Historic,5
+380,1997 Michigan,Wolverines,97 Mich,Historic,5
+381,1997 Nebraska,Cornhuskers,97 Neb,Historic,5
+382,1998 Tennessee,Volunteers,98 Tenn,Historic,5
+383,1999 Florida State,Seminoles,99 FSU,Historic,5
+384,2000 Oklahoma,Sooners,00 OU,Historic,5
+385,2001 Miami,Hurricanes,01 Mia,Historic,5
+386,2002 Ohio State,Buckeyes,02 OSU,Historic,5
+387,1980 BYU,Cougars,80 BYU,Historic,5
+388,1980 SMU,Mustangs,80 SMU,Historic,5
+389,1982 Cal,Golden Bears,82 Cal,Historic,5
+390,1982 Stanford,Cardinal,82 Stan,Historic,5
+391,1983 BYU,Cougars,83 BYU,Historic,5
+392,1983 Missouri,Tigers,83 Mizz,Historic,5
+393,1983 Nebraska,Cornhuskers,83 Neb,Historic,5
+394,1984 Boston College,Eagles,84 BC,Historic,5
+395,1984 Miami,Hurricanes,84 Mia,Historic,5
+396,1985 Auburn,Tigers,85 Aub,Historic,5
+397,1985 Alabama,Crimson Tide,85 Bama,Historic,5
+398,1986 Miami,Hurricanes,86 Mia,Historic,5
+399,1990 Notre Dame,Fighting Irish,90 ND,Historic,5
+400,1991 Florida State,Seminoles,91 FSU,Historic,5
+401,1992 Notre Dame,Fighting Irish,92 ND,Historic,5
+402,1992 Penn State,Nittany Lions,92 PSU,Historic,5
+403,1993 Notre Dame,Fighting Irish,93 ND,Historic,5
+404,1994 Colorado,Buffaloes,94 CU,Historic,5
+405,1994 Michigan,Wolverines,94 Mich,Historic,5
+406,1994 Florida State,Seminoles,94 FSU,Historic,5
+407,1994 Florida,Gators,94 UF,Historic,5
+408,1995 Virginia,Cavaliers,95 UVA,Historic,5
+409,1995 Florida State,Seminoles,95 FSU,Historic,5
+410,1996 Ohio State,Buckeyes,96 OSU,Historic,5
+411,1997 Missouri,Tigers,97 Mizz,Historic,5
+412,1997 Florida,Gators,97 UF,Historic,5
+413,1997 Florida State,Seminoles,97 FSU,Historic,5
+414,1998 Michigan State,Spartans,98 MSU,Historic,5
+415,1998 Ohio State,Buckeyes,98 OSU,Historic,5
+416,1998 Syracuse,Orangemen,98 SU,Historic,5
+417,1998 Virginia Tech,Hokies,98 VT,Historic,5
+418,2002 Miami,Hurricanes,02 Mia,Historic,5
+419,All-Auburn,Tigers,A-Aub,Historic,2
+420,All-Clemson,Tigers,A-Clem,Historic,2
+421,All-Colorado,Buffaloes,A-CU,Historic,2
+422,All-Iowa,Hawkeyes,A-Iowa,Historic,2
+423,All-LSU,Tigers,A-LSU,Historic,2
+424,All-North Carolina,Tar Heels,A-UNC,Historic,2
+425,All-Texas,Longhorns,A-Texas,Historic,2
+426,All-Texas A&M,Aggies,A-TAMU,Historic,2
+427,All-Virginia Tech,Hokies,A-VT,Historic,2
+428,All-Washington,Huskies,A-Wash,Historic,2
+429,2003 USC,Trojans,03 USC,Historic,5
+430,2003 LSU,Tigers,03 LSU,Historic,5
+431,2003,All-Americans,2003 AA,Historic,2
+432,All-Arizona State,Sun Devils,A-ASU,Historic,2
+433,All-Arkansas,Razorbacks,A-Ark,Historic,2
+434,All-Kansas State,Wildcats,A-KSU,Historic,2
+435,All-Mississippi State,Bulldogs,A-Ms St,Historic,2
+436,All-Oklahoma State,Cowboys,A-Ok St,Historic,2
+437,All-Oregon,Ducks,A-Oreg,Historic,2
+438,All-Purdue,Boilermakers,A-Purd,Historic,2
+439,All-Syracuse,Orangemen,A-SU,Historic,2
+440,All-Virginia,Cavaliers,A-UVA,Historic,2
+441,All-Wisconsin,Badgers,A-Wisc,Historic,2

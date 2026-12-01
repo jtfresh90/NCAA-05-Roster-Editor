@@ -21,7 +21,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pyinstaller PyQt5 pytest
+          pip install pyinstaller PyQt5 pytest numpy Pillow
 
       - name: Build EXE
         run: |

@@ -13,16 +13,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      
+
       - name: Install dependencies
         run: |
-          pip install pyinstaller PyQt5
-      
+          pip install pyinstaller PyQt5 pytest
+
       - name: Build EXE
         run: |
           pyinstaller --onefile --windowed --noconfirm `
@@ -30,7 +30,7 @@ jobs:
             --collect-all PyQt5 `
             --name "NCAA05-Team-Browser" `
             ncaa05_gui.py
-      
+
       - name: Build Player Editor EXE (with Helmets tab + helmet pack data)
         run: |
           pyinstaller --onefile --windowed --noconfirm `
@@ -45,18 +45,33 @@ jobs:
             --name "NCAA05-Player-Editor" `
             ncaa05_player_editor.py
 
+      - name: Run tests
+        run: |
+          python -m pytest -q tests
+
+      - name: Build NCAA 05 Mod Studio EXE
+        run: |
+          pyinstaller --onefile --windowed --noconfirm `
+            --hidden-import PyQt5.sip `
+            --collect-all PyQt5 `
+            --add-data "ncaa05studio/data;ncaa05studio/data" `
+            --name "NCAA05-Mod-Studio" `
+            NCAA05-Mod-Studio.py
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: NCAA05-Team-Browser-Windows
           path: |
+            dist/NCAA05-Mod-Studio.exe
             dist/NCAA05-Team-Browser.exe
             dist/NCAA05-Player-Editor.exe
-      
+
       - name: Upload to release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v1
         with:
           files: |
+            dist/NCAA05-Mod-Studio.exe
             dist/NCAA05-Team-Browser.exe
             dist/NCAA05-Player-Editor.exe

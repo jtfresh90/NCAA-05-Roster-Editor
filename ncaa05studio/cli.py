@@ -45,6 +45,12 @@ def main(argv=None):
     p.add_argument('iso'); p.add_argument('name'); p.add_argument('-o', '--out', required=True)
     p = sub.add_parser('texture-probe', help='write a small zip describing the disc\'s archives (for texture research)')
     p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_probe.zip')
+    p = sub.add_parser('uniform-index', help='list every texture bundle in PLADATA.DAT with thumbnails (zip)')
+    p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_uniform_index.zip')
+    p.add_argument('--archive', default='PLADATA.DAT')
+    p = sub.add_parser('archive-get', help='copy chosen archive entries (decompressed) into a zip')
+    p.add_argument('iso'); p.add_argument('archive'); p.add_argument('entries', nargs='+', type=int)
+    p.add_argument('-o', '--out', default='ncaa05_entries.zip')
     p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
     p.add_argument('iso'); p.add_argument('out')
     p.add_argument('--file', action='append', default=[], metavar='DISCNAME=PATH', help='e.g. TEMPLATE.DAT=my/TEMPLATE.DAT')
@@ -102,6 +108,17 @@ def main(argv=None):
         probe(a.iso, a.out)
         import os
         print('Wrote %s (%.1f MB). Upload it to Google Drive (e.g. the "NCAA 05 for Claude" folder).' % (a.out, os.path.getsize(a.out) / 1048576))
+    elif a.cmd == 'uniform-index':
+        from .probe import uniform_index
+        n, sets = uniform_index(a.iso, a.out, a.archive)
+        import os
+        print('%d entries, %d uniform sets -> %s (%.1f MB). Upload it to the "NCAA 05 for Claude" folder.' % (
+            n, sets, a.out, os.path.getsize(a.out) / 1048576))
+    elif a.cmd == 'archive-get':
+        from .probe import archive_get
+        archive_get(a.iso, a.archive, a.entries, a.out)
+        import os
+        print('Wrote %s (%.1f MB).' % (a.out, os.path.getsize(a.out) / 1048576))
     elif a.cmd == 'build':
         d = Disc(a.iso)
         rep = {}

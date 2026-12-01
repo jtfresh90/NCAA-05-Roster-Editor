@@ -96,3 +96,86 @@ def _terf_summary(fh, e, head):
             item['first'] = first[:64].hex()
         ents.append(item)
     return {'entries': ents, 'count': n, 'align': align, 'data_at': data, 'header': head[:0x40].hex()}
+
+
+def _terf_entries(d, name):
+    """(Terf over the archive's bytes) - reads the whole archive file from the disc."""
+    from .core.terf import Terf
+    return Terf(d.read(name))
+
+
+def entry_bytes(terf, i):
+    """Decoded bytes of a TERF entry, including codec 5."""
+    from .core.eacomp import decompress
+    c, raw = terf.comps[i]
+    s = terf.stored(i)
+    if c == 5:
+        return decompress(s, raw)
+    return terf.entry(i)
+
+
+def uniform_index(iso_path, out_zip, archive='PLADATA.DAT', budget=9 * 1024 * 1024, log=print):
+    """List every MMAP bundle in an archive (CSV) and add small thumbnail sheets of the uniform sets."""
+    import csv, io
+    from PIL import Image, ImageDraw
+    from .core.mmap import MMap
+    d = Disc(iso_path)
+    t = _terf_entries(d, archive)
+    rows, sets = [], []
+    for i in range(t.n):
+        if not t.dirs[i][1]:
+            continue
+        try:
+            b = entry_bytes(t, i)
+        except Exception as e:  # noqa: BLE001
+            rows.append([i, t.comps[i][0], 'error', str(e)]); continue
+        kind = b[:4].decode('latin-1', 'replace')
+        desc = ''
+        if b[:4] == b'MMAP':
+            m = MMap(b)
+            desc = ';'.join('%s:%dx%d:%d' % (x.name, x.width, x.height, x.fmt) for x in m.textures if x.images)
+            if any(x.name.startswith(('TORSO', 'HELMET', 'HIP')) for x in m.textures):
+                sets.append((i, m))
+        elif b[:4] == b'TMdl':
+            import re
+            desc = ';'.join(sorted({s.decode() for s in re.findall(rb'[A-Za-z_][A-Za-z0-9_]{3,15}', b[:2048])})[:12])
+        rows.append([i, t.comps[i][0], kind, desc])
+        if log and i % 200 == 0:
+            log('%s: %d/%d' % (archive, i, t.n))
+    zf = zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED)
+    buf = io.StringIO(); w = csv.writer(buf); w.writerow(['entry', 'codec', 'kind', 'contents']); w.writerows(rows)
+    zf.writestr(archive + '_index.csv', buf.getvalue())
+    # thumbnail sheets: 24 uniform sets per JPEG, HELMET + TORSO + one hip/pants texture, 96px each
+    per = 24
+    for s in range(0, len(sets), per):
+        chunk = sets[s:s + per]
+        sheet = Image.new('RGB', (3 * 100 + 70, len(chunk) * 100), (50, 50, 50))
+        dr = ImageDraw.Draw(sheet)
+        for r, (i, m) in enumerate(chunk):
+            dr.text((4, r * 100 + 40), '#%d' % i, fill=(255, 255, 0))
+            names = m.names()
+            pick = [n for n in ('HELMET', 'TORSO', 'TORSOSLEEVE') if n in names][:2]
+            pick += [n for n in names if n.startswith('HIP')][:1]
+            for c, n in enumerate(pick[:3]):
+                try:
+                    im = Image.fromarray(m[n].decode(), 'RGBA'); im.thumbnail((96, 96))
+                    bg = Image.new('RGB', im.size, (50, 50, 50)); bg.paste(im, (0, 0), im)
+                    sheet.paste(bg, (70 + c * 100, r * 100 + 2))
+                except Exception:  # noqa: BLE001
+                    pass
+        out = io.BytesIO(); sheet.save(out, 'JPEG', quality=70)
+        zf.writestr('uniform_sets_%03d.jpg' % (s // per), out.getvalue())
+        if sum(x.compress_size for x in zf.infolist()) > budget:
+            log('thumbnail budget reached'); break
+    zf.close()
+    return len(rows), len(sets)
+
+
+def archive_get(iso_path, archive, entries, out_zip):
+    """Copy chosen TERF entries (decoded) into a zip."""
+    d = Disc(iso_path)
+    t = _terf_entries(d, archive)
+    with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for i in entries:
+            zf.writestr('%s_%04d.bin' % (archive, i), entry_bytes(t, i))
+    return out_zip

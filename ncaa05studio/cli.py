@@ -43,6 +43,8 @@ def main(argv=None):
     p = sub.add_parser('disc-info', help='show a disc image and its files'); p.add_argument('iso')
     p = sub.add_parser('disc-get', help='copy one file out of a disc image')
     p.add_argument('iso'); p.add_argument('name'); p.add_argument('-o', '--out', required=True)
+    p = sub.add_parser('texture-probe', help='write a small zip describing the disc\'s archives (for texture research)')
+    p.add_argument('iso'); p.add_argument('-o', '--out', default='ncaa05_probe.zip')
     p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
     p.add_argument('iso'); p.add_argument('out')
     p.add_argument('--file', action='append', default=[], metavar='DISCNAME=PATH', help='e.g. TEMPLATE.DAT=my/TEMPLATE.DAT')
@@ -95,6 +97,11 @@ def main(argv=None):
             print('%12d  %s' % (e.size, p))
     elif a.cmd == 'disc-get':
         write_file(a.out, Disc(a.iso).read(a.name))
+    elif a.cmd == 'texture-probe':
+        from .probe import probe
+        probe(a.iso, a.out)
+        import os
+        print('Wrote %s (%.1f MB). Upload it to Google Drive (e.g. the "NCAA 05 for Claude" folder).' % (a.out, os.path.getsize(a.out) / 1048576))
     elif a.cmd == 'build':
         d = Disc(a.iso)
         rep = {}

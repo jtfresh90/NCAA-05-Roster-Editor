@@ -1,0 +1,98 @@
+"""Write a small diagnostic zip about a disc's archives (file table, TERF directories, entry headers, samples).
+
+Used to work out how NCAA 05 stores textures without sending whole archives around. The zip stays under
+`budget` bytes (default 9 MB, below Google Drive's 10 MB connector limit). It never includes main.dol.
+"""
+import json
+import re
+import zipfile
+
+from .core.gcm import Disc
+from .core.terf import rle21_decode
+
+PRIORITY = re.compile(r'UNI|TEAM|HELM|JERS|PANT|NUMB|NUM|PLA|PLY|TEX|GEAR|FACE|LOGO|STAD', re.I)
+
+
+def probe(iso_path, out_zip, budget=9 * 1024 * 1024, log=print):
+    d = Disc(iso_path)
+    zf = zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9)
+    used = 0
+
+    def put(name, data):
+        nonlocal used
+        zf.writestr(name, data)
+        used = sum(i.compress_size for i in zf.infolist())
+        return used
+
+    lines = ['%s  %s%s' % (d.game_id, d.title, '  (NKit)' if d.nkit else '')]
+    for p, e in sorted(d.files.items(), key=lambda kv: kv[1].offset):
+        lines.append('%10d  0x%09x  %s' % (e.size, e.offset, p))
+    put('files.txt', '\n'.join(lines) + '\n')
+    report = {}
+    order = sorted(d.files, key=lambda p: (not PRIORITY.search(p), d.files[p].size))
+    samples = []
+    with open(iso_path, 'rb') as fh:
+        for p in order:
+            e = d.files[p]
+            fh.seek(e.offset)
+            head = fh.read(min(e.size, 0x10000))
+            info = {'size': e.size, 'head': head[:256].hex()}
+            if head[:4] == b'TERF':
+                if head.find(b'DATA') < 0:      # big directory: read further until the DATA tag
+                    fh.seek(e.offset); head = fh.read(min(e.size, 0x200000))
+                info['terf'] = _terf_summary(fh, e, head)
+                samples.append((p, info['terf']))
+            report[p] = info
+    put('archives.json', json.dumps(report, indent=1))
+    # full decoded samples from texture-looking archives first, smallest entries first, within budget
+    with open(iso_path, 'rb') as fh:
+        for p, terf in samples:
+            ents = [x for x in terf['entries'] if 0 < x['stored'] <= 2 * 1024 * 1024]
+            want = 8 if PRIORITY.search(p) else 3
+            pick = [ents[int(k * (len(ents) - 1) / max(1, want - 1))] for k in range(want)] if ents else []
+            pick = list({x['index']: x for x in pick}.values())
+            for x in pick:
+                if used > budget * 0.9:
+                    break
+                if x['stored'] == 0 or x['stored'] > 2 * 1024 * 1024:
+                    continue
+                fh.seek(d.files[p].offset + terf['data_at'] + x['offset'])
+                stored = fh.read(x['stored'])
+                name = '%s/entry%04d' % (p.replace('/', '_'), x['index'])
+                if x['codec'] == 1:
+                    put(name + '.bin', rle21_decode(stored, x['raw']))
+                elif x['codec'] == 0:
+                    put(name + '.bin', stored)
+                else:
+                    put(name + '.codec%d' % x['codec'], stored)
+                if used > budget:
+                    break
+            if used > budget * 0.9:
+                log('budget reached'); break
+    zf.close()
+    return out_zip
+
+
+def _terf_summary(fh, e, head):
+    import struct
+    n = struct.unpack_from('>H', head, 14)[0]
+    align = struct.unpack_from('>H', head, 12)[0]
+    dir1, comp, data = head.find(b'DIR1'), head.find(b'COMP'), head.find(b'DATA')
+    if comp > data:
+        comp = -1
+    ents = []
+    for i in range(n):
+        o, s = struct.unpack_from('>II', head, dir1 + 8 + 8 * i)
+        c, raw = struct.unpack_from('>II', head, comp + 8 + 8 * i) if comp >= 0 else (0, s)
+        item = {'index': i, 'offset': o, 'stored': s, 'codec': c, 'raw': raw}
+        if s:
+            fh.seek(e.offset + data + o)
+            first = fh.read(min(s, 96))
+            if c == 1:
+                try:
+                    first = rle21_decode(first)[:64]
+                except Exception:
+                    pass
+            item['first'] = first[:64].hex()
+        ents.append(item)
+    return {'entries': ents, 'count': n, 'align': align, 'data_at': data, 'header': head[:0x40].hex()}

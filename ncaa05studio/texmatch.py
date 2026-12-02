@@ -1,0 +1,62 @@
+"""Match NEXT's unlabelled replacement images to NCAA 05 textures by look.
+
+NEXT's non-uniform art (trophies, logos, banners, faces, ...) is named only by PS2 hash, so nothing says which
+NCAA 05 texture an image replaces. Both games draw the same things (the Heisman, the SEC logo, a team's end-zone
+wordmark), so a picture and its replacement look alike even when the art was redrawn. A match is accepted when
+the two images are each other's best match (mutual nearest) and the distance is under a threshold; everything
+else is left alone.
+"""
+import io
+
+import numpy as np
+
+SIZE = 24
+
+
+def _flat(rgba):
+    """RGBA uint8 array -> float RGB composited on mid-grey."""
+    a = rgba[..., 3:4].astype(np.float32) / 255
+    return rgba[..., :3].astype(np.float32) * a + 128 * (1 - a), a[..., 0]
+
+
+def feature(img):
+    """Feature vector of a PIL image or RGBA array: small colour thumbnail + alpha + aspect."""
+    from PIL import Image
+    if not hasattr(img, 'convert'):
+        img = Image.fromarray(np.asarray(img, np.uint8), 'RGBA')
+    img = img.convert('RGBA')
+    w, h = img.size
+    small = np.asarray(img.resize((SIZE, SIZE), Image.BILINEAR), np.uint8)
+    rgb, alpha = _flat(small)
+    rgb = rgb / 255
+    # remove overall brightness so that a recoloured/relit copy still matches
+    rgb = rgb - rgb.mean()
+    v = np.concatenate([rgb.ravel() * 1.0, alpha.ravel() * 0.6])
+    return v.astype(np.float32), w / max(h, 1)
+
+
+def distance_matrix(a, b, aspect_weight=0.6):
+    fa = np.stack([x[0] for x in a]); fb = np.stack([x[0] for x in b])
+    d = (fa ** 2).sum(1)[:, None] + (fb ** 2).sum(1)[None, :] - 2 * fa @ fb.T
+    d = np.sqrt(np.maximum(d, 0) / fa.shape[1])
+    ra = np.array([x[1] for x in a])[:, None]; rb = np.array([x[1] for x in b])[None, :]
+    d += aspect_weight * np.abs(np.log(ra / rb))
+    return d
+
+
+def match(next_feats, game_feats, max_dist=0.22, margin=0.03):
+    """[(i_next, j_game, dist)] for mutual best matches under max_dist whose runner-up is `margin` worse."""
+    if not next_feats or not game_feats:
+        return []
+    d = distance_matrix(next_feats, game_feats)
+    out = []
+    bi = d.argmin(1); bj = d.argmin(0)
+    for i, j in enumerate(bi):
+        if bj[j] != i or d[i, j] > max_dist:
+            continue
+        row = np.sort(d[i])
+        col = np.sort(d[:, j])
+        if (len(row) > 1 and row[1] - row[0] < margin) or (len(col) > 1 and col[1] - col[0] < margin):
+            continue
+        out.append((i, int(j), float(d[i, j])))
+    return out

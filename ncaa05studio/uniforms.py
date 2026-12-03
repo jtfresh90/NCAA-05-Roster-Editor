@@ -283,25 +283,31 @@ def _columns(src, pieces, size, y0=0.0, y1=10.0):
     out = Image.new('RGBA', size)
     sw, sh = src.size
     band = src.crop((0, round(y0 * sh / 10), sw, round(y1 * sh / 10)))
-    for a0, a1, b0, b1 in pieces:
+    for piece in pieces:
+        a0, a1, b0, b1 = piece[:4]
         X0, X1 = round(b0 * size[0] / 10), round(b1 * size[0] / 10)
         if X1 <= X0:
             continue
         c0 = min(sw - 1, round(a0 * sw / 10)); c1 = max(c0 + 1, round(a1 * sw / 10)); c1 = min(sw, c1)
-        out.paste(band.crop((c0, 0, c1, band.height)).resize((X1 - X0, size[1]), Image.LANCZOS), (X0, 0))
+        col = band
+        if len(piece) == 6:          # own source rows, stretched over the full height (a stripe that must run top to bottom)
+            col = src.crop((0, round(piece[4] * sh / 10), sw, round(piece[5] * sh / 10)))
+        out.paste(col.crop((c0, 0, c1, col.height)).resize((X1 - X0, size[1]), Image.LANCZOS), (X0, 0))
     return out
 
 
 def hips_from_pants(pants, size=(256, 64)):
-    """05 HIPS wraps the waist: back | side stripe | front | side stripe | back. 06 pants: front on the left half,
-    back on the right, the side seam (stripe) at x 5.3 and at the wrap-around edge."""
-    return _columns(pants, [(0.0, 5.2, 2.6, 7.5), (5.2, 5.4, 7.5, 7.9), (5.4, 7.7, 7.9, 10.0),
-                            (7.7, 10.0, 0.0, 2.2), (9.98, 10.0, 2.2, 2.6)], size, 0.0, 2.4)
+    """05 HIPS wraps the waist: back | side stripe | front | side stripe | back. 06 pants: front on the left (x 0-5.4),
+    the side stripe at x 5.4-6.7, back on the right. The 06 stripe starts below the waistband, so its columns come
+    from a mid-leg band and run the full height here; the same stripe serves both legs."""
+    stripe = (5.4, 6.7)
+    return _columns(pants, [(0.0, 5.4, 2.65, 7.4), stripe + (7.4, 7.95, 3.0, 5.0), (6.7, 8.35, 7.95, 10.0),
+                            (8.35, 10.0, 0.0, 2.1), stripe + (2.1, 2.65, 3.0, 5.0)], size, 0.0, 2.4)
 
 
 def thigh_from_pants(pants, size=(128, 128)):
     """05 THIGH: front (left) | side stripe | back (right)."""
-    return _columns(pants, [(0.0, 5.2, 0.0, 4.9), (5.2, 5.4, 4.9, 6.0), (5.4, 10.0, 6.0, 10.0)], size, 2.4, 10.0)
+    return _columns(pants, [(0.0, 5.4, 0.0, 4.9), (5.4, 6.7, 4.9, 6.0), (6.7, 10.0, 6.0, 10.0)], size, 2.4, 10.0)
 
 
 BODY_PARTS = ('TORSO', 'SHOULDER', 'HIPS', 'THIGH')

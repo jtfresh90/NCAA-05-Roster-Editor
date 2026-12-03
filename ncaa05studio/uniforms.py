@@ -298,11 +298,10 @@ def _columns(src, pieces, size, y0=0.0, y1=10.0):
 
 def hips_from_pants(pants, size=(256, 64)):
     """05 HIPS wraps the waist: back | side stripe | front | side stripe | back. 06 pants: front on the left (x 0-5.4),
-    the side stripe at x 5.4-6.7, back on the right. The 06 stripe starts below the waistband, so its columns come
-    from a mid-leg band and run the full height here; the same stripe serves both legs."""
+    the side stripe at x 5.4-6.7, back on the right. The stripe is copied as-is, so it starts and ends where it does in 06."""
     stripe = (5.4, 6.7)
-    return _columns(pants, [(0.0, 5.4, 2.65, 7.4), stripe + (7.4, 7.95, 3.0, 5.0), (6.7, 8.35, 7.95, 10.0),
-                            (8.35, 10.0, 0.0, 2.1), stripe + (2.1, 2.65, 3.0, 5.0)], size, 0.0, 2.4)
+    return _columns(pants, [(0.0, 5.4, 2.65, 7.4), stripe + (7.4, 7.95), (6.7, 8.35, 7.95, 10.0),
+                            (8.35, 10.0, 0.0, 2.1), stripe + (2.1, 2.65)], size, 0.0, 2.4)
 
 
 def thigh_from_pants(pants, size=(128, 128)):

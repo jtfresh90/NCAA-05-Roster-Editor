@@ -104,3 +104,23 @@ def match_blocked(next_feats, game_feats, max_dist=0.22, margin=0.03, block=400,
             continue
         out.append((i, j, float(d0)))
     return out
+
+
+def best_for_game(next_feats, game_feats, max_dist=0.22, block=300, max_log_aspect=0.4):
+    """For every game texture, the closest NEXT image (several game textures may take the same image, and
+    NEXT variants of one picture do not block each other). Returns [(i_next, j_game, dist)] under max_dist."""
+    n, g = len(next_feats), len(game_feats)
+    if not n or not g:
+        return []
+    fb = np.stack([x[0] for x in game_feats]); rb = np.array([x[1] for x in game_feats])
+    best = np.full(g, np.inf, np.float32); arg = np.zeros(g, np.int64)
+    for s in range(0, n, block):
+        a = next_feats[s:s + block]
+        fa = np.stack([x[0] for x in a]); ra = np.array([x[1] for x in a])
+        d = (fa ** 2).sum(1)[:, None] + (fb ** 2).sum(1)[None, :] - 2 * fa @ fb.T
+        d = np.sqrt(np.maximum(d, 0) / fa.shape[1]) + 0.6 * np.abs(np.log(ra[:, None] / rb[None, :]))
+        d[np.abs(np.log(ra[:, None] / rb[None, :])) > max_log_aspect] = np.inf
+        m = d.min(0); k = d.argmin(0)
+        better = m < best
+        best = np.where(better, m, best); arg = np.where(better, k + s, arg)
+    return [(int(arg[j]), j, float(best[j])) for j in range(g) if best[j] <= max_dist]

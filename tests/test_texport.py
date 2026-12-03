@@ -47,10 +47,10 @@ def test_texport_dry_and_real(tmp_path):
     (tmp_path / 'next' / 'general' / 'gear').mkdir()
     art(1, 64).save(tmp_path / 'next' / 'general' / 'gear' / 'x.png')
     out = str(tmp_path / 'out')
-    rep = texport.run(iso, str(tmp_path / 'next'), out, dry_run=True, archives=['UIS_TRPH.DAT'], log=lambda *a: None,
+    rep = texport.run(iso, str(tmp_path / 'next'), out, mode='mutual', dry_run=True, archives=['UIS_TRPH.DAT'], log=lambda *a: None,
                       reader=lambda t, i: t.entry(i))
     assert rep['matches'] == 6 and rep['next_images'] == 6 and not os.path.exists(os.path.join(out, 'UIS_TRPH.DAT'))
-    rep = texport.run(iso, str(tmp_path / 'next'), out, archives=['UIS_TRPH.DAT'], log=lambda *a: None,
+    rep = texport.run(iso, str(tmp_path / 'next'), out, mode='mutual', archives=['UIS_TRPH.DAT'], log=lambda *a: None,
                       reader=lambda t, i: t.entry(i))
     assert rep['replaced'] == 6 and rep['archives'] == ['UIS_TRPH.DAT']
     t2 = Terf(open(os.path.join(out, 'UIS_TRPH.DAT'), 'rb').read())

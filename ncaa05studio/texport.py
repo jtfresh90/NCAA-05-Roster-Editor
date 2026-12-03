@@ -58,6 +58,17 @@ def find_bundles(raw):
     return out
 
 
+def PImage_open(path):
+    from PIL import Image
+    return Image.open(path)
+
+
+def _small(arr, n=96):
+    from PIL import Image
+    im = Image.fromarray(np.asarray(arr, np.uint8)).convert('RGBA'); im.thumbnail((n, n))
+    return im
+
+
 def collect_game(disc, archives, log=print, reader=None):
     """Index every texture of the given archives: dicts with archive/entry/offset/index and the feature."""
     from .probe import entry_bytes
@@ -86,16 +97,21 @@ def collect_game(disc, archives, log=print, reader=None):
                     if t.width < 16 or t.height < 16 or not t.images:
                         continue
                     try:
-                        arr = t.decode(0, 0) if t.palettes else t.decode(0)
+                        lvl = 0
+                        while lvl + 1 < len(t.images) and t.images[lvl].width > 256:
+                            lvl += 1                                 # decode a mip, not the 2048 base (memory)
+                        arr = t.decode(lvl, 0) if t.palettes else t.decode(lvl)
+                        thumb = np.asarray(_small(arr))
                     except Exception:
                         continue
                     cands.append({'archive': name, 'entry': i, 'off': off, 'tex': ti, 'name': t.name,
-                                  'w': t.width, 'h': t.height, 'feat': texmatch.feature(arr), 'thumb': arr})
+                                  'w': t.width, 'h': t.height, 'feat': texmatch.feature(arr), 'thumb': thumb})
         log('  %s: %d textures' % (name, len(cands) - n0))
     return cands, terfs
 
 
-def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, log=print, reader=None, sheets=True):
+def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, log=print, reader=None, sheets=True,
+        mode='game-best', max_sheets=12):
     from PIL import Image
     os.makedirs(out_dir, exist_ok=True)
     disc = open_disc(iso) if isinstance(iso, str) else iso
@@ -105,14 +121,19 @@ def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, lo
     for rel, kind in imgs:
         try:
             im = Image.open(os.path.join(next_root, rel)); im.load()
+            f = texmatch.feature(im)
+            full = im.size
+            im = _small(im, 256)
         except Exception:
             continue
-        keep.append((rel, kind, im)); feats.append(texmatch.feature(im))
+        keep.append((rel, kind, im, full)); feats.append(f)
     log('%d NEXT images.' % len(keep))
     log('Indexing NCAA 05 textures ...')
     cands, terfs = collect_game(disc, archives or ARCHIVES, log, reader)
     log('%d game textures. Matching ...' % len(cands))
-    pairs = texmatch.match_blocked(feats, [c['feat'] for c in cands], max_dist=max_dist)
+    gf = [c['feat'] for c in cands]
+    pairs = (texmatch.best_for_game(feats, gf, max_dist) if mode == 'game-best'
+             else texmatch.match_blocked(feats, gf, max_dist=max_dist))
     pairs.sort(key=lambda p: p[2])
     log('%d matches.' % len(pairs))
     with open(os.path.join(out_dir, 'matches.csv'), 'w', newline='') as fh:
@@ -120,7 +141,7 @@ def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, lo
         for i, j, d in pairs:
             c = cands[j]; w.writerow(['%.3f' % d, keep[i][0], keep[i][1], c['archive'], c['entry'], c['name'], '%dx%d' % (c['w'], c['h'])])
     if sheets:
-        _sheets(out_dir, pairs, keep, cands)
+        _sheets(out_dir, pairs[:max_sheets * 60], keep, cands, per=60)
     report = {'next_images': len(keep), 'game_textures': len(cands), 'matches': len(pairs), 'replaced': 0, 'archives': []}
     if dry_run or not pairs:
         return report
@@ -140,7 +161,7 @@ def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, lo
             if mm is None:
                 continue
             t = mm.textures[c['tex']]
-            rgba = _fit(keep[i][2].convert('RGBA'), t.width, t.height)
+            rgba = _fit(PImage_open(os.path.join(next_root, keep[i][0])).convert('RGBA'), t.width, t.height)
             _set_texture(t, rgba)
             report['replaced'] += 1
         new = bytearray(raw)
@@ -156,7 +177,7 @@ def run(iso, next_root, out_dir, max_dist=0.18, dry_run=False, archives=None, lo
     return report
 
 
-def _sheets(out_dir, pairs, keep, cands, per=30, thumb=96):
+def _sheets(out_dir, pairs, keep, cands, per=60, thumb=64):
     from PIL import Image, ImageDraw
     for s in range(0, len(pairs), per):
         part = pairs[s:s + per]
@@ -165,8 +186,8 @@ def _sheets(out_dir, pairs, keep, cands, per=30, thumb=96):
         for k, (i, j, d) in enumerate(part):
             x = (k % 6) * 2 * (thumb + 6); y = (k // 6) * (thumb + 16)
             for q, im in enumerate((keep[i][2], Image.fromarray(cands[j]['thumb']))):
-                im = im.convert('RGBA'); im.thumbnail((thumb, thumb))
+                im = im.convert('RGBA'); im = im.copy(); im.thumbnail((thumb, thumb))
                 bg = Image.new('RGB', im.size, (90, 90, 90)); bg.paste(im, mask=im.split()[3])
                 sh.paste(bg, (x + q * (thumb + 6), y + 12))
             dr.text((x, y), '%d d=%.2f %s' % (s + k, d, cands[j]['name'][:10]), fill=(255, 255, 0))
-        sh.save(os.path.join(out_dir, 'pairs_%03d.jpg' % (s // per)), quality=70)
+        sh.save(os.path.join(out_dir, 'pairs_%03d.jpg' % (s // per)), quality=60)

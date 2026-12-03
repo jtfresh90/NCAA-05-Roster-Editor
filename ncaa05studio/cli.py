@@ -62,6 +62,7 @@ def main(argv=None):
     p.add_argument('-o', '--out', required=True, help='output folder: patched archives + matches.csv + pairs_*.jpg')
     p.add_argument('--max-dist', type=float, default=0.18)
     p.add_argument('--dry-run', action='store_true', help='only write the match report')
+    p.add_argument('--mode', choices=('game-best', 'mutual'), default='game-best')
     p.add_argument('--archives', help='comma-separated archive names (default: all UI, face, load and stadium archives)')
     p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
     p.add_argument('iso'); p.add_argument('out')
@@ -147,7 +148,7 @@ def main(argv=None):
             print('No NEXT art found for TGID(s): ' + ', '.join(map(str, rep['skipped'])))
     elif a.cmd == 'textures':
         from .texport import run as texrun
-        rep = texrun(a.iso, a.next, a.out, a.max_dist, a.dry_run, a.archives.split(',') if a.archives else None)
+        rep = texrun(a.iso, a.next, a.out, a.max_dist, a.dry_run, a.archives.split(',') if a.archives else None, mode=a.mode)
         print(rep)
     elif a.cmd == 'build':
         d = Disc(a.iso)

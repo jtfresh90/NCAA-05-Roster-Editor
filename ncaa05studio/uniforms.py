@@ -176,10 +176,12 @@ def port_bundle(bundle, parts):
         put('FMASKL', parts['Facemask_Far'])
     if 'pridesticker' in parts and 'PRIDE' in names and _has_art(parts['pridesticker']):
         put('PRIDE', parts['pridesticker'])
+    if 'jersey' in parts or 'pants' in parts:
+        done += port_body(bundle, parts.get('jersey'), parts.get('pants'))
     return done
 
 
-NEEDED = ('helmet', 'num07', 'num89', 'Facemask_Near', 'Facemask_Far', 'pridesticker')
+NEEDED = ('helmet', 'num07', 'num89', 'Facemask_Near', 'Facemask_Far', 'pridesticker', 'jersey', 'pants')
 
 
 def team_parts(catalog, team, slot):
@@ -238,3 +240,95 @@ def port_pladata(terf, catalog, team_map, log=print, teams=None, entry_reader=No
             report['teams'] += 1
             log('%s -> TGID %d: %d uniform(s)' % (team, tg, report['bundles'] - n_before))
     return report
+
+
+# ------------------------------------------------------------------ jerseys and pants (NCAA 06 art, exact)
+# NCAA 06's jersey.png / pants.png carry their own shading; NCAA 05's TORSO / SHOULDER / HIPS / THIGH are
+# re-laid-out from them, region by region (coordinates in tenths of the image, marked up from the real art).
+# 06 jersey: back on top, front below (a yoke bar sits at y 3.0-3.6 in both games), sleeve = right-hand strip
+# (x 8.1-10). 06 pants: hips + front on the left half, back on the right half.
+def _box(im, x0, y0, x1, y1):
+    w, h = im.size
+    return im.crop((round(x0 * w / 10), round(y0 * h / 10), round(x1 * w / 10), round(y1 * h / 10)))
+
+
+def _paste_box(dst, tile, x0, y0, x1, y1):
+    from PIL import Image
+    w, h = dst.size
+    X0, Y0, X1, Y1 = round(x0 * w / 10), round(y0 * h / 10), round(x1 * w / 10), round(y1 * h / 10)
+    dst.paste(tile.resize((max(1, X1 - X0), max(1, Y1 - Y0)), Image.LANCZOS), (X0, Y0))
+
+
+def torso_from_jersey(jersey, size=(256, 256)):
+    from PIL import Image
+    out = Image.new('RGBA', size)
+    # x05 = 1.085 * x06 - 1.18 ; y05 = y06 - 0.14
+    _paste_box(out, _box(jersey, 1.09, 0.14, 10.0, 10.0), 0.0, 0.0, 9.67, 9.86)
+    edge = out.crop((out.width * 967 // 1000 - 2, 0, out.width * 967 // 1000 - 1, out.height))
+    out.paste(edge.resize((out.width - out.width * 967 // 1000 + 2, out.height)), (out.width * 967 // 1000 - 1, 0))
+    out.paste(out.crop((0, out.height * 986 // 1000 - 2, out.width, out.height * 986 // 1000 - 1)).resize(
+        (out.width, out.height - out.height * 986 // 1000 + 2)), (0, out.height * 986 // 1000 - 1))
+    return out
+
+
+def shoulder_from_jersey(jersey, size=(256, 64), rotate=90):
+    strip = _box(jersey, 8.1, 0, 10, 10)
+    return strip.rotate(rotate, expand=True).resize(size, __import__('PIL.Image', fromlist=['Image']).LANCZOS)
+
+
+def _columns(src, pieces, size, y0=0.0, y1=10.0):
+    """Build an image of `size` from column ranges: pieces = [(src_x0, src_x1, dst_x0, dst_x1)] in tenths.
+    src_x0 == src_x1 repeats that column. Rows y0..y1 (tenths) of src fill the full height."""
+    from PIL import Image
+    out = Image.new('RGBA', size)
+    sw, sh = src.size
+    band = src.crop((0, round(y0 * sh / 10), sw, round(y1 * sh / 10)))
+    for a0, a1, b0, b1 in pieces:
+        X0, X1 = round(b0 * size[0] / 10), round(b1 * size[0] / 10)
+        if X1 <= X0:
+            continue
+        c0 = min(sw - 1, round(a0 * sw / 10)); c1 = max(c0 + 1, round(a1 * sw / 10)); c1 = min(sw, c1)
+        out.paste(band.crop((c0, 0, c1, band.height)).resize((X1 - X0, size[1]), Image.LANCZOS), (X0, 0))
+    return out
+
+
+def hips_from_pants(pants, size=(256, 64)):
+    """05 HIPS wraps the waist: back | side stripe | front | side stripe | back. 06 pants: front on the left half,
+    back on the right, the side seam (stripe) at x 5.3 and at the wrap-around edge."""
+    return _columns(pants, [(0.0, 5.2, 2.6, 7.5), (5.2, 5.4, 7.5, 7.9), (5.4, 7.7, 7.9, 10.0),
+                            (7.7, 10.0, 0.0, 2.2), (9.98, 10.0, 2.2, 2.6)], size, 0.0, 2.4)
+
+
+def thigh_from_pants(pants, size=(128, 128)):
+    """05 THIGH: front (left) | side stripe | back (right)."""
+    return _columns(pants, [(0.0, 5.2, 0.0, 4.9), (5.2, 5.4, 4.9, 6.0), (5.4, 10.0, 6.0, 10.0)], size, 2.4, 10.0)
+
+
+BODY_PARTS = ('TORSO', 'SHOULDER', 'HIPS', 'THIGH')
+BLANK = ('DECAL', 'DECAL1', 'DECAL2')
+
+
+def port_body(bundle, jersey, pants):
+    """Replace TORSO/SHOULDER from the 06 jersey and HIPS/THIGH from the 06 pants; blank the decals."""
+    done = []
+    names = set(bundle.names())
+    jobs = []
+    if jersey is not None:
+        jobs += [('TORSO', torso_from_jersey), ('SHOULDER', shoulder_from_jersey)]
+    if pants is not None:
+        jobs += [('HIPS', hips_from_pants), ('THIGH', thigh_from_pants)]
+    for name, fn in jobs:
+        if name not in names:
+            continue
+        t = bundle[name]
+        src = jersey if name in ('TORSO', 'SHOULDER') else pants
+        im = fn(src, (t.width, t.height))
+        _set_texture(t, np.asarray(im.convert('RGBA'), np.uint8))
+        done.append(name)
+    if done:
+        for name in BLANK:
+            if name in names:
+                t = bundle[name]
+                _set_texture(t, np.zeros((t.height, t.width, 4), np.uint8))
+                done.append(name)
+    return done

@@ -107,3 +107,21 @@ def test_port_pladata_end_to_end(tmp_path):
     assert a['HELMET'].decode(0)[64, 128, 0] > 180
     assert a['NUM0'].decode(0)[64, 32, :3].min() > 230         # away numbers from the white 'away' sheet
     assert h['NUM0'].decode(0)[64, 32, 1] > 100 and h['NUM0'].decode(0)[64, 32, 0] < 40
+
+
+def test_port_body_uses_06_art_and_blanks_decals():
+    from PIL import Image as P
+    m = make_bundle()
+    for n, (w, h) in (('TORSO', (64, 64)), ('SHOULDER', (64, 16)), ('HIPS', (64, 16)), ('THIGH', (32, 32)),
+                      ('DECAL', (32, 32))):
+        imgs, pals = _c8(w, h, (200, 200, 200, 255), 1, 1)
+        m.textures.append(Texture(n, imgs, pals))
+    m = MMap(m.to_bytes())
+    jersey = P.new('RGBA', (512, 512), (0, 90, 60, 255)); pants = P.new('RGBA', (512, 512), (240, 240, 240, 255))
+    done = U.port_body(m, jersey, pants)
+    assert done == ['TORSO', 'SHOULDER', 'HIPS', 'THIGH', 'DECAL']
+    m = MMap(m.to_bytes())
+    t = m['TORSO'].decode(0)
+    assert abs(int(t[32, 32, 1]) - 90) < 16 and t[32, 32, 0] < 30       # exact 06 colour, no 05 shading mixed in
+    assert m['DECAL'].decode(0)[..., 3].max() == 0                       # decals blank
+    assert m['HIPS'].decode(0)[8, 32, 0] > 200

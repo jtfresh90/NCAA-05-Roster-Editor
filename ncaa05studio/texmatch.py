@@ -60,3 +60,47 @@ def match(next_feats, game_feats, max_dist=0.22, margin=0.03):
             continue
         out.append((i, int(j), float(d[i, j])))
     return out
+
+
+def match_blocked(next_feats, game_feats, max_dist=0.22, margin=0.03, block=400, max_log_aspect=0.4):
+    """Same rule as match() for big sets: only keeps the two best candidates per row/column while streaming
+    blocks, so memory stays small. Returns [(i_next, j_game, dist)]."""
+    n, g = len(next_feats), len(game_feats)
+    if not n or not g:
+        return []
+    fb = np.stack([x[0] for x in game_feats]); rb = np.array([x[1] for x in game_feats])
+    row_best = np.full((n, 2), np.inf, np.float32); row_arg = np.zeros(n, np.int64)
+    col_best = np.full((2, g), np.inf, np.float32); col_arg = np.zeros(g, np.int64)
+    for s in range(0, n, block):
+        a = next_feats[s:s + block]
+        fa = np.stack([x[0] for x in a]); ra = np.array([x[1] for x in a])
+        d = (fa ** 2).sum(1)[:, None] + (fb ** 2).sum(1)[None, :] - 2 * fa @ fb.T
+        d = np.sqrt(np.maximum(d, 0) / fa.shape[1])
+        la = np.abs(np.log(ra[:, None] / rb[None, :]))
+        d = d + 0.6 * la
+        d[la > max_log_aspect] = np.inf
+        part = np.partition(d, 1, axis=1)[:, :2] if g > 1 else np.concatenate([d, np.full_like(d, np.inf)], 1)
+        part.sort(axis=1)
+        row_best[s:s + len(a)] = part
+        row_arg[s:s + len(a)] = d.argmin(1)
+        # column stats
+        cmin = d.min(0); carg = d.argmin(0)
+        better = cmin < col_best[0]
+        # runner-up: previous best or second best in this block
+        if len(a) > 1:
+            c2 = np.partition(d, 1, axis=0)[1]
+        else:
+            c2 = np.full(g, np.inf, np.float32)
+        new_second = np.minimum(np.where(better, col_best[0], col_best[1]), np.where(better, c2, cmin))
+        col_best[1] = new_second
+        col_best[0] = np.where(better, cmin, col_best[0])
+        col_arg = np.where(better, carg + s, col_arg)
+    out = []
+    for i in range(n):
+        j = int(row_arg[i]); d0 = row_best[i, 0]
+        if not np.isfinite(d0) or d0 > max_dist or col_arg[j] != i:
+            continue
+        if row_best[i, 1] - d0 < margin or col_best[1, j] - col_best[0, j] < margin:
+            continue
+        out.append((i, j, float(d0)))
+    return out

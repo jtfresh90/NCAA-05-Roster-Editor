@@ -57,6 +57,12 @@ def main(argv=None):
     p.add_argument('-o', '--out', required=True, help='new PLADATA.DAT')
     p.add_argument('--next-league', help='NEXT LEAGUE.DAT (from import-next/next-league) so renamed schools match')
     p.add_argument('--teams', help='comma-separated TGIDs to limit the port')
+    p = sub.add_parser('textures', help='port NEXT stadium/logo/trophy/face/broadcast/bowl art (matched by look)')
+    p.add_argument('iso'); p.add_argument('next', help='NEXT textures folder')
+    p.add_argument('-o', '--out', required=True, help='output folder: patched archives + matches.csv + pairs_*.jpg')
+    p.add_argument('--max-dist', type=float, default=0.18)
+    p.add_argument('--dry-run', action='store_true', help='only write the match report')
+    p.add_argument('--archives', help='comma-separated archive names (default: all UI, face, load and stadium archives)')
     p = sub.add_parser('build', help='write a modded disc image or Dolphin folder')
     p.add_argument('iso'); p.add_argument('out')
     p.add_argument('--file', action='append', default=[], metavar='DISCNAME=PATH', help='e.g. TEMPLATE.DAT=my/TEMPLATE.DAT')
@@ -139,6 +145,10 @@ def main(argv=None):
         print('%d team(s), %d uniform(s), %d texture(s) replaced -> %s' % (rep['teams'], rep['bundles'], rep['textures'], a.out))
         if rep['skipped']:
             print('No NEXT art found for TGID(s): ' + ', '.join(map(str, rep['skipped'])))
+    elif a.cmd == 'textures':
+        from .texport import run as texrun
+        rep = texrun(a.iso, a.next, a.out, a.max_dist, a.dry_run, a.archives.split(',') if a.archives else None)
+        print(rep)
     elif a.cmd == 'build':
         d = Disc(a.iso)
         rep = {}

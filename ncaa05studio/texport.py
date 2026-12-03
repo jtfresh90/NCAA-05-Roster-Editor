@@ -22,7 +22,10 @@ ARCHIVES = ['STADIUMS.DAT', 'STADATA.DAT', 'STAD_CR.DAT', 'LOADDATA.DAT', 'FANDA
                 'ALL CLBG CLRS COMN CRSC FE FONT IG LIBS MAGT MMBG PDST POPS RCIC SMAP STAD TMLO TRPH TXTS UGBG MCFL'.split())]
 
 SKIP_DIRS = ('uniforms', 'controller', 'user-customs')
-SKIP_PARTS = ('gear', '_original')
+SKIP_PARTS = ('_original',)
+# gear folders whose layout EA kept between 05 and 06 (helmet shells/marking overlays, visors); the rest of gear
+# (gloves, sleeves, undershirts, pads...) wraps the 06 body model and is skipped.
+GEAR_OK = ('helmets', 'helmet-glossy', 'visors')
 
 
 def next_images(root):
@@ -32,6 +35,12 @@ def next_images(root):
         rel = os.path.relpath(base, root).replace('\\', '/')
         parts = rel.split('/')
         if parts[0] in SKIP_DIRS or any(p in SKIP_PARTS for p in parts):
+            dirs[:] = []
+            continue
+        if parts[-2:-1] == ['gear'] and parts[-1] not in GEAR_OK or (parts[-1] == 'gear' and rel != '.'):
+            if parts[-1] == 'gear':
+                dirs[:] = [d for d in dirs if d in GEAR_OK]
+                continue
             dirs[:] = []
             continue
         for f in files:

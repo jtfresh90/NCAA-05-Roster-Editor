@@ -66,12 +66,24 @@ uploaded.</strong></p>
 <div id="message"></div>
 
 <div class="card hidden" id="saveCard">
-  <label>Done — save the patched file</label>
+  <label id="saveTitle">Done — save the patched file</label>
   <div class="fname" id="saveInfo"></div>
-  <button id="save">Save / Share output file</button>
-  <p class="fname">On iPhone, choose “Save to Files” in the share sheet.
-  Keep this tab open until the save finishes — the output lives in this
-  site's on-device storage until you save it out.</p>
+  <button id="downloadBtn">Download output file</button>
+  <p class="fname">Streams the file out of on-device storage through
+  Safari's download manager — check the downloads arrow in Safari, then
+  Files → Downloads. Keep this tab open until it finishes.</p>
+  <button id="save" class="secondary">Try share sheet instead</button>
+  <p class="fname">iOS often refuses to share .iso files; if the sheet
+  doesn't appear, use Download above.</p>
+  <button id="partsBtn" class="secondary">Fallback: download in 400 MB parts</button>
+  <div id="partsBox"></div>
+  <button id="deleteBtn" class="secondary">Delete stored output</button>
+</div>
+
+<div class="card">
+  <label>Diagnostics</label>
+  <div class="fname" id="diag" style="white-space:pre-wrap; font-family:ui-monospace,monospace; font-size:.75rem;"></div>
+  <button id="copyDiag" class="secondary">Copy diagnostics</button>
 </div>
 
 <div class="card">
@@ -120,6 +132,16 @@ let worker = null;
 let outputFile = null;   // File from OPFS, or assembled Blob fallback
 let outputName = 'patched.iso';
 let blobParts = [];
+let swReady = false;
+
+function diag(line) {
+  const el = $('diag');
+  const stamp = new Date().toLocaleTimeString();
+  el.textContent += '[' + stamp + '] ' + line + '\n';
+}
+function errText(e) {
+  return (e && e.name ? e.name + ': ' : '') + (e && e.message || e);
+}
 
 function fmt(n) { return n.toLocaleString('en-US') + ' bytes'; }
 function showMsg(cls, text) {
@@ -217,7 +239,14 @@ $('apply').addEventListener('click', async () => {
           outputFile = new File([f], outputName);
         }
         $('saveInfo').textContent = outputName + ' — ' + fmt(outputFile.size);
+        $('saveTitle').textContent = 'Done — save the patched file';
         $('saveCard').classList.remove('hidden');
+        try {
+          localStorage.setItem('patcherOutput', JSON.stringify(
+            { name: outputName, size: outputFile.size, when: Date.now() }));
+        } catch (_) {}
+        diag('patch done: ' + outputName + ' ' + fmt(outputFile.size) +
+          ' mode=' + m.mode);
         showMsg('ok', 'Done. Every window passed its checksum, so the ' +
           'output matches the patch exactly. Now save it out below.');
       } catch (e) {
@@ -244,28 +273,211 @@ $('cancel').addEventListener('click', () => {
   if (worker) worker.postMessage({ type: 'cancel' });
 });
 
-$('save').addEventListener('click', async () => {
-  if (!outputFile) return;
+/* ---- Export paths -------------------------------------------------
+ * 1. Service-worker streaming download (primary): same-origin URL the
+ *    SW answers by streaming the OPFS file with attachment headers.
+ * 2. Share sheet: iOS rejects .iso/octet-stream payloads, so this is
+ *    expected to fail here; kept for other file types / browsers.
+ * 3. Anchor download of a blob: URL (last resort; 2 GB blobs fail
+ *    silently in iOS Safari, which is what bit the first version).
+ * 4. Parts via the SW download URL with ?part=N.
+ */
+async function ensureServiceWorker() {
+  if (!('serviceWorker' in navigator)) {
+    diag('serviceWorker API unavailable in this browser');
+    return false;
+  }
   try {
-    if (navigator.canShare && navigator.canShare({ files: [outputFile] })) {
-      await navigator.share({ files: [outputFile], title: outputName });
-      return;
+    const reg = await navigator.serviceWorker.register('sw.js');
+    diag('SW registered, scope=' + reg.scope);
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      diag('SW not controlling page yet; waiting for controllerchange');
+      await Promise.race([
+        new Promise(r => navigator.serviceWorker.addEventListener(
+          'controllerchange', r, { once: true })),
+        new Promise(r => setTimeout(r, 3000)),
+      ]);
     }
-    throw new Error('share-with-files unavailable');
+    swReady = !!navigator.serviceWorker.controller;
+    diag('SW controlling page: ' + swReady);
+    return swReady;
   } catch (e) {
-    if (e && e.name === 'AbortError') return; // user closed share sheet
-    const url = URL.createObjectURL(outputFile);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = outputName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    diag('SW registration failed: ' + errText(e));
+    return false;
+  }
+}
+
+function triggerDownload(url) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+$('downloadBtn').addEventListener('click', async () => {
+  if (!outputFile) { diag('download tapped but no output loaded'); return; }
+  diag('download tapped: ' + outputName + ' ' + fmt(outputFile.size));
+  if (!swReady) await ensureServiceWorker();
+  if (swReady) {
+    const url = 'download/' + encodeURIComponent(outputName);
+    diag('starting SW streaming download: ' + url);
+    triggerDownload(url);
+    showMsg('ok', 'Download started. Watch Safari\u2019s downloads ' +
+      'indicator, then look in Files \u2192 Downloads. Keep this tab ' +
+      'open until it finishes. If nothing appears, screenshot the ' +
+      'Diagnostics box below and send it.');
+  } else {
+    diag('SW unavailable; falling back to blob anchor download');
+    blobAnchorDownload(outputFile, outputName);
   }
 });
 
+function blobAnchorDownload(file, name) {
+  try {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    diag('blob anchor download triggered for ' + name);
+  } catch (e) {
+    diag('blob anchor download failed: ' + errText(e));
+    showMsg('err', 'Download failed: ' + errText(e) +
+      '. Screenshot the Diagnostics box and send it.');
+  }
+}
+
+$('save').addEventListener('click', () => {
+  if (!outputFile) { diag('share tapped but no output loaded'); return; }
+  // File was pre-fetched when patching finished / on resume, so share()
+  // runs synchronously inside the tap (transient activation).
+  const file = new File([outputFile], outputName,
+    { type: 'application/octet-stream' });
+  let can = 'canShare unavailable';
+  try {
+    if (navigator.canShare)
+      can = 'canShare(files)=' + navigator.canShare({ files: [file] });
+  } catch (e) { can = 'canShare threw ' + errText(e); }
+  diag('share tapped: ' + can + ', size=' + fmt(file.size));
+  if (!navigator.share) {
+    diag('navigator.share unavailable');
+    showMsg('err', 'Share sheet unavailable in this browser. Use Download.');
+    return;
+  }
+  navigator.share({ files: [file], title: outputName })
+    .then(() => diag('share resolved'))
+    .catch((e) => {
+      diag('share failed: ' + errText(e));
+      if (e && e.name === 'AbortError') return;
+      showMsg('err', 'Share failed (' + errText(e) + '). iOS usually ' +
+        'refuses .iso files in the share sheet \u2014 use the Download ' +
+        'button instead.');
+    });
+});
+
+$('partsBtn').addEventListener('click', async () => {
+  if (!outputFile) return;
+  const PART = 400 * 1024 * 1024;
+  const count = Math.ceil(outputFile.size / PART);
+  diag('parts fallback: ' + count + ' parts of 400 MB');
+  if (!swReady) await ensureServiceWorker();
+  const box = $('partsBox');
+  box.innerHTML = '';
+  const note = document.createElement('p');
+  note.className = 'fname';
+  note.textContent = 'Last-resort fallback. Download each part, then join ' +
+    'on a computer (copy /b part00+part01+... on Windows, cat part* > file ' +
+    'on Mac/Linux) and rename to ' + outputName + '.';
+  box.appendChild(note);
+  for (let i = 0; i < count; i++) {
+    const partName = outputName + '.part' + String(i).padStart(2, '0');
+    const b = document.createElement('button');
+    b.className = 'secondary';
+    b.textContent = 'Download ' + partName;
+    b.addEventListener('click', () => {
+      if (swReady) {
+        const url = 'download/' + encodeURIComponent(partName) +
+          '?part=' + i + '&partSize=' + PART;
+        diag('starting part download: ' + url);
+        triggerDownload(url);
+      } else {
+        const slice = outputFile.slice(i * PART,
+          Math.min(outputFile.size, (i + 1) * PART));
+        blobAnchorDownload(new File([slice], partName), partName);
+      }
+    });
+    box.appendChild(b);
+  }
+});
+
+$('deleteBtn').addEventListener('click', async () => {
+  try {
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry(outputName);
+    try { localStorage.removeItem('patcherOutput'); } catch (_) {}
+    outputFile = null;
+    $('saveCard').classList.add('hidden');
+    diag('stored output deleted: ' + outputName);
+    showMsg('ok', 'Stored output deleted.');
+  } catch (e) {
+    diag('delete failed: ' + errText(e));
+  }
+});
+
+$('copyDiag').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('diag').textContent);
+    diag('diagnostics copied');
+  } catch (e) {
+    diag('copy failed: ' + errText(e));
+  }
+});
+
+/* Resume: a previous patched output may still be in OPFS (e.g. patch
+ * succeeded but saving failed). Offer to save it without re-patching. */
+async function checkExistingOutput() {
+  try {
+    if (!navigator.storage || !navigator.storage.getDirectory) {
+      diag('OPFS unavailable in this browser');
+      return;
+    }
+    const root = await navigator.storage.getDirectory();
+    const names = ['NCAA Football 2005 (USA) NEXT.iso',
+                   'NCAA Football 2005 (USA) NEXT.nkit.iso'];
+    for (const name of names) {
+      try {
+        const fh = await root.getFileHandle(name);
+        const f = await fh.getFile();
+        if (f.size > 0) {
+          outputFile = f;
+          outputName = name;
+          $('saveTitle').textContent =
+            'Previous patched file found — save it (no re-patch needed)';
+          $('saveInfo').textContent = name + ' — ' + fmt(f.size);
+          $('saveCard').classList.remove('hidden');
+          diag('existing OPFS output found: ' + name + ' ' + fmt(f.size));
+          return;
+        }
+      } catch (_) { /* not present */ }
+    }
+    diag('no existing OPFS output found');
+  } catch (e) {
+    diag('OPFS check failed: ' + errText(e));
+  }
+}
+
 refresh();
+diag('page loaded; UA=' + navigator.userAgent);
+diag('share=' + !!navigator.share + ' canShare=' + !!navigator.canShare +
+  ' serviceWorker=' + ('serviceWorker' in navigator));
+ensureServiceWorker();
+checkExistingOutput();
 </script>
 </body>
 </html>

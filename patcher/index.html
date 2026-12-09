@@ -72,7 +72,7 @@ uploaded.</strong></p>
   <p class="fname">Streams the file out of on-device storage through
   Safari's download manager — check the downloads arrow in Safari, then
   Files → Downloads. Keep this tab open until it finishes.</p>
-  <button id="save" class="secondary">Try share sheet instead</button>
+  <button id="save" class="secondary">Try share sheet instead (may crash tab at 2 GB)</button>
   <p class="fname">iOS often refuses to share .iso files; if the sheet
   doesn't appear, use Download above.</p>
   <button id="partsBtn" class="secondary">Fallback: download in 400 MB parts</button>
@@ -138,6 +138,21 @@ function diag(line) {
   const el = $('diag');
   const stamp = new Date().toLocaleTimeString();
   el.textContent += '[' + stamp + '] ' + line + '\n';
+  // Persist breadcrumbs: if the tab is OOM-killed during export, the
+  // next load shows exactly how far it got.
+  try {
+    const prev = localStorage.getItem('patcherDiag') || '';
+    localStorage.setItem('patcherDiag',
+      (prev + '[' + stamp + '] ' + line + '\n').slice(-6000));
+  } catch (_) {}
+}
+function exportBreadcrumb(path) {
+  try {
+    localStorage.setItem('patcherExportAttempt', JSON.stringify(
+      { path, name: outputName,
+        size: outputFile ? outputFile.size : 0, when: Date.now() }));
+  } catch (_) {}
+  diag('export attempt breadcrumb saved: ' + path);
 }
 function errText(e) {
   return (e && e.name ? e.name + ': ' : '') + (e && e.message || e);
@@ -320,6 +335,7 @@ function triggerDownload(url) {
 $('downloadBtn').addEventListener('click', async () => {
   if (!outputFile) { diag('download tapped but no output loaded'); return; }
   diag('download tapped: ' + outputName + ' ' + fmt(outputFile.size));
+  exportBreadcrumb('sw-download');
   if (!swReady) await ensureServiceWorker();
   if (swReady) {
     const url = 'download/' + encodeURIComponent(outputName);
@@ -365,6 +381,7 @@ $('save').addEventListener('click', () => {
       can = 'canShare(files)=' + navigator.canShare({ files: [file] });
   } catch (e) { can = 'canShare threw ' + errText(e); }
   diag('share tapped: ' + can + ', size=' + fmt(file.size));
+  exportBreadcrumb('share');
   if (!navigator.share) {
     diag('navigator.share unavailable');
     showMsg('err', 'Share sheet unavailable in this browser. Use Download.');
@@ -405,6 +422,7 @@ $('partsBtn').addEventListener('click', async () => {
         const url = 'download/' + encodeURIComponent(partName) +
           '?part=' + i + '&partSize=' + PART;
         diag('starting part download: ' + url);
+        exportBreadcrumb('part-' + i);
         triggerDownload(url);
       } else {
         const slice = outputFile.slice(i * PART,
@@ -420,7 +438,8 @@ $('deleteBtn').addEventListener('click', async () => {
   try {
     const root = await navigator.storage.getDirectory();
     await root.removeEntry(outputName);
-    try { localStorage.removeItem('patcherOutput'); } catch (_) {}
+    try { localStorage.removeItem('patcherOutput');
+          localStorage.removeItem('patcherExportAttempt'); } catch (_) {}
     outputFile = null;
     $('saveCard').classList.add('hidden');
     diag('stored output deleted: ' + outputName);
@@ -473,6 +492,21 @@ async function checkExistingOutput() {
 }
 
 refresh();
+try {
+  const prevDiag = localStorage.getItem('patcherDiag');
+  if (prevDiag) {
+    $('diag').textContent = '--- previous session diagnostics ---\n' +
+      prevDiag + '--- this session ---\n';
+  }
+  const attempt = localStorage.getItem('patcherExportAttempt');
+  if (attempt) {
+    const a = JSON.parse(attempt);
+    diag('previous export attempt found: ' + a.path + ' ' + a.name +
+      ' at ' + new Date(a.when).toLocaleString() +
+      ' — if the tab refreshed/crashed during that save, use the ' +
+      'Download button (streaming), not share.');
+  }
+} catch (_) {}
 diag('page loaded; UA=' + navigator.userAgent);
 diag('share=' + !!navigator.share + ' canShare=' + !!navigator.canShare +
   ' serviceWorker=' + ('serviceWorker' in navigator));

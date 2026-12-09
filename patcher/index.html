@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NCAA Next Patcher — streaming xdelta for iPhone</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 16px;
+         max-width: 640px; margin-inline: auto; line-height: 1.45; }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  .sub { opacity: .75; margin-top: 0; }
+  .card { border: 1px solid rgba(128,128,128,.4); border-radius: 12px;
+          padding: 14px; margin: 14px 0; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  input[type=file] { width: 100%; font-size: 1rem; }
+  .fname { font-size: .85rem; opacity: .8; word-break: break-all; margin-top: 6px; }
+  button { font-size: 1.05rem; font-weight: 600; padding: 12px 20px; border: 0;
+           border-radius: 10px; background: #0a84ff; color: #fff; width: 100%;
+           margin-top: 10px; }
+  button:disabled { opacity: .45; }
+  button.secondary { background: rgba(128,128,128,.25); color: inherit; }
+  progress { width: 100%; height: 22px; }
+  .err { background: rgba(255,59,48,.15); border: 1px solid rgba(255,59,48,.6);
+         border-radius: 10px; padding: 12px; white-space: pre-wrap; }
+  .warn { background: rgba(255,159,10,.15); border: 1px solid rgba(255,159,10,.6);
+          border-radius: 10px; padding: 12px; white-space: pre-wrap; }
+  .ok { background: rgba(52,199,89,.15); border: 1px solid rgba(52,199,89,.6);
+        border-radius: 10px; padding: 12px; white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; }
+  th, td { border: 1px solid rgba(128,128,128,.4); padding: 6px; text-align: left;
+           word-break: break-all; }
+  code { font-size: .78rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>NCAA Next Patcher</h1>
+<p class="sub">Streaming xdelta patcher built for iPhone — it never loads the
+whole ISO, patch, or output into memory, so Safari won't kill the tab the way
+all-in-RAM patchers do. <strong>Everything runs on your device. Nothing is
+uploaded.</strong></p>
+
+<div class="card">
+  <label for="source">1. Source file (your clean game image)</label>
+  <input type="file" id="source">
+  <div class="fname" id="sourceInfo"></div>
+</div>
+
+<div class="card">
+  <label for="patch">2. Patch file (.xdelta)</label>
+  <input type="file" id="patch">
+  <div class="fname" id="patchInfo"></div>
+</div>
+
+<div id="matchBox"></div>
+
+<button id="apply" disabled>Apply Patch</button>
+<button id="cancel" class="secondary hidden">Cancel</button>
+
+<div class="card hidden" id="progressCard">
+  <progress id="bar" value="0" max="1"></progress>
+  <div class="fname" id="progressText">Starting…</div>
+</div>
+
+<div id="message"></div>
+
+<div class="card hidden" id="saveCard">
+  <label>Done — save the patched file</label>
+  <div class="fname" id="saveInfo"></div>
+  <button id="save">Save / Share output file</button>
+  <p class="fname">On iPhone, choose “Save to Files” in the share sheet.
+  Keep this tab open until the save finishes — the output lives in this
+  site's on-device storage until you save it out.</p>
+</div>
+
+<div class="card">
+  <label>NCAA Next patches — which source goes with which patch</label>
+  <table>
+    <tr><th>Patch file</th><th>Source you must select</th><th>Output</th></tr>
+    <tr>
+      <td><code>NCAA05-mod.xdelta</code></td>
+      <td>Clean full GameCube ISO, 1,459,978,240 bytes<br>
+          MD5 <code>a5046f1bfa86702bf3ae78ff763d2334</code></td>
+      <td>Full modded ISO</td>
+    </tr>
+    <tr>
+      <td><code>NCAA05-mod-nkit.xdelta</code></td>
+      <td><code>NCAA Football 2005 (USA).nkit.iso</code>, 1,434,986,496 bytes<br>
+          MD5 <code>347b6303245c11edfaffd2578764e8bb</code></td>
+      <td>Full modded ISO</td>
+    </tr>
+    <tr>
+      <td><code>NCAA05-mod-nkit-to-nkit.xdelta</code></td>
+      <td>Same NKit file as above</td>
+      <td>Modded NKit image</td>
+    </tr>
+  </table>
+  <p class="fname">Full modded ISO: 2,060,587,008 bytes, MD5
+  <code>8a619de717c05ceaf9753cdfb83ba16c</code>. RVZ images can't be patched
+  directly — convert to ISO in Dolphin first. A PS2 ISO (about 2.78 GB) is
+  the wrong disc; this is the GameCube version.</p>
+  <p class="fname">Tips for iPhone: use Safari (not Private Browsing), keep
+  the tab in the foreground, plug in, and make sure you have a few GB free —
+  the output is written to on-device storage before you save it out.</p>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const KNOWN = [
+  { patch: 'NCAA05-mod.xdelta', sourceSize: 1459978240,
+    sourceDesc: 'clean full GameCube ISO (1,459,978,240 bytes)' },
+  { patch: 'NCAA05-mod-nkit.xdelta', sourceSize: 1434986496,
+    sourceDesc: 'NKit image (1,434,986,496 bytes)' },
+  { patch: 'NCAA05-mod-nkit-to-nkit.xdelta', sourceSize: 1434986496,
+    sourceDesc: 'NKit image (1,434,986,496 bytes)' },
+];
+let worker = null;
+let outputFile = null;   // File from OPFS, or assembled Blob fallback
+let outputName = 'patched.iso';
+let blobParts = [];
+
+function fmt(n) { return n.toLocaleString('en-US') + ' bytes'; }
+function showMsg(cls, text) {
+  $('message').innerHTML = text ? '<div class="' + cls + '"></div>' : '';
+  if (text) $('message').firstChild.textContent = text;
+}
+function refresh() {
+  const s = $('source').files[0], p = $('patch').files[0];
+  $('sourceInfo').textContent = s ? s.name + ' — ' + fmt(s.size) : '';
+  $('patchInfo').textContent = p ? p.name + ' — ' + fmt(p.size) : '';
+  $('apply').disabled = !(s && p);
+  let warn = '';
+  if (s && p) {
+    const known = KNOWN.find(k => k.patch === p.name);
+    if (known && s.size !== known.sourceSize) {
+      warn = 'Heads up: ' + p.name + ' expects the ' + known.sourceDesc +
+        ', but the selected source is ' + fmt(s.size) +
+        '. Patching will fail its checksum check. Pick the matching source, ' +
+        'or the patch that matches your source (see table below).';
+    } else if (s.size === 2780000000 || (s.size > 2400000000 && s.size < 3200000000)) {
+      warn = 'Heads up: that source is PS2-disc size. The NCAA Next patches ' +
+        'are for the GameCube version (about 1.46 GB full ISO, or the ' +
+        '1,434,986,496-byte NKit image).';
+    }
+  }
+  $('matchBox').innerHTML = warn ? '<div class="warn"></div>' : '';
+  if (warn) $('matchBox').firstChild.textContent = warn;
+}
+$('source').addEventListener('change', refresh);
+$('patch').addEventListener('change', refresh);
+
+async function checkStorage() {
+  try {
+    if (navigator.storage && navigator.storage.persist)
+      await navigator.storage.persist();
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      if (est.quota && est.quota - (est.usage || 0) < 2200000000) {
+        showMsg('warn', 'This browser reports only about ' +
+          Math.round((est.quota - (est.usage || 0)) / 1e9 * 10) / 10 +
+          ' GB of storage available to this site, and the output needs about ' +
+          '2.1 GB. Patching may fail partway. Free up space, or patch on a computer.');
+        return false;
+      }
+    }
+  } catch (_) { /* estimate is advisory only */ }
+  return true;
+}
+
+$('apply').addEventListener('click', async () => {
+  const sourceFile = $('source').files[0];
+  const patchFile = $('patch').files[0];
+  if (!sourceFile || !patchFile) return;
+  showMsg('', '');
+  $('saveCard').classList.add('hidden');
+  outputFile = null; blobParts = [];
+  await checkStorage();
+
+  outputName = patchFile.name.toLowerCase().includes('nkit-to-nkit')
+    ? 'NCAA Football 2005 (USA) NEXT.nkit.iso'
+    : 'NCAA Football 2005 (USA) NEXT.iso';
+
+  $('apply').disabled = true;
+  $('cancel').classList.remove('hidden');
+  $('progressCard').classList.remove('hidden');
+  $('bar').value = 0;
+  $('progressText').textContent = 'Starting…';
+
+  if (worker) worker.terminate();
+  worker = new Worker('worker.js');
+  worker.onmessage = async (ev) => {
+    const m = ev.data;
+    if (m.type === 'progress') {
+      $('bar').value = m.frac;
+      $('progressText').textContent =
+        Math.round(m.frac * 100) + '% — ' + fmt(m.outBytes) + ' written';
+    } else if (m.type === 'warning') {
+      showMsg('warn', m.message);
+    } else if (m.type === 'chunk') {
+      blobParts.push(new Blob([m.buffer]));
+    } else if (m.type === 'done') {
+      $('cancel').classList.add('hidden');
+      $('apply').disabled = false;
+      $('bar').value = 1;
+      $('progressText').textContent = 'Patch applied and checksum-verified: ' +
+        fmt(m.outBytes);
+      try {
+        if (m.mode === 'blob-parts') {
+          outputFile = new File(blobParts, outputName);
+          blobParts = [];
+        } else {
+          const root = await navigator.storage.getDirectory();
+          const fh = await root.getFileHandle(m.opfsName);
+          const f = await fh.getFile();
+          outputFile = new File([f], outputName);
+        }
+        $('saveInfo').textContent = outputName + ' — ' + fmt(outputFile.size);
+        $('saveCard').classList.remove('hidden');
+        showMsg('ok', 'Done. Every window passed its checksum, so the ' +
+          'output matches the patch exactly. Now save it out below.');
+      } catch (e) {
+        showMsg('err', 'Patch finished but reading the output back failed: ' + e.message);
+      }
+    } else if (m.type === 'error') {
+      $('cancel').classList.add('hidden');
+      $('apply').disabled = false;
+      $('progressText').textContent = 'Failed.';
+      showMsg('err', m.message);
+    }
+  };
+  worker.onerror = (e) => {
+    $('cancel').classList.add('hidden');
+    $('apply').disabled = false;
+    showMsg('err', 'Worker error: ' + (e.message || 'unknown') +
+      '. If the page reloaded, the tab ran out of memory — tell us which ' +
+      'source/patch pair you used.');
+  };
+  worker.postMessage({ type: 'start', sourceFile, patchFile, outName: outputName });
+});
+
+$('cancel').addEventListener('click', () => {
+  if (worker) worker.postMessage({ type: 'cancel' });
+});
+
+$('save').addEventListener('click', async () => {
+  if (!outputFile) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [outputFile] })) {
+      await navigator.share({ files: [outputFile], title: outputName });
+      return;
+    }
+    throw new Error('share-with-files unavailable');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // user closed share sheet
+    const url = URL.createObjectURL(outputFile);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outputName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+});
+
+refresh();
+</script>
+</body>
+</html>
